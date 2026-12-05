@@ -116,6 +116,9 @@ html.fit-zoom .banner:empty::after{content:" ";white-space:pre}
 .line:hover{background:var(--chip)}
 .line.active{background:var(--active);color:var(--text);border-left-color:var(--accent)}
 .line.past{color:var(--muted);opacity:.65}
+.line.diff{border-left-color:var(--danger);background:color-mix(in srgb, var(--danger) 12%, transparent)}
+.line.diff.active{border-left-color:var(--accent)}
+.diff-note{display:block;margin-left:26px;font-size:12px;line-height:1.5;color:var(--danger);white-space:normal}
 .line .tm{font-size:11px;color:var(--muted);margin-right:12px;font-variant-numeric:tabular-nums;font-weight:400}
 ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em}
 .sg{cursor:text;border-radius:3px}
@@ -219,6 +222,8 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
       <button id="auto-reading" title="用离线词表给没有读音的词自动标注假名；已标注的不会被覆盖">自动注音</button>
       <input type="text" id="q" placeholder="在线搜歌词：曲名">
       <button id="search">搜 LRCLIB</button>
+      <button id="compare" title="下拉自选一条 LRCLIB 歌词作基准，只标出文字差异，不改当前歌词">版本比对</button>
+      <button class="mini" id="compare-clear" title="清除比对标红（不改歌词）">清除标记</button>
       <div class="pick-wrap" id="candidates">
         <button class="mini pick-toggle" id="pick-toggle">选择匹配结果（按歌手 / 时长核对）…<span class="caret">▾</span></button>
         <div class="pick-pop" id="pick-pop">
@@ -362,7 +367,7 @@ const newId = () => "t" + Date.now().toString(36) + Math.random().toString(36).s
 function makeTrack(o){
   return Object.assign({
     id:newId(), title:"（未命名）", artist:"", duration:161, lrc:"",
-    dict:null, trans:null, overrides:{}, transOverrides:{}, timing:{},
+    dict:null, trans:null, overrides:{}, transOverrides:{}, timing:{}, compareMap:{},
     globalOffset:0, audioName:"", videoName:"", videoScale:1, audioOnly:false, addedAt:Date.now(), autoAdded:[]
   }, o || {});
 }
@@ -746,6 +751,9 @@ let lines = [], segCache = [], matcher = [], cur = -1, editing = null;
 let currentVideoName = "", currentVideoScale = 1, currentAudioName = "", currentAudioOnly = false;
 let noSourceHint = false;   /* 关视频后无音源：歌词区显示提示，数据保留，加回音源即恢复 */
 let candidates = [];
+let pickMode = "lyrics";        /* 候选面板复用：lyrics=载入歌词，compare=选基准做版本比对 */
+let compareMap = {};            /* {行号:{ref,score,kind}} 只存差异，跟随 activeTrack 持久化 */
+const COMPARE_MIN_SIM = 0.6;    /* 相似度低于此值才算文字差异 */
 let settings = library.settings;
 let overrides = {}, transOverrides = {}, timing = {};
 let duration = 161, currentTitle = "", currentArtist = "";
@@ -934,6 +942,7 @@ function importSyllableFile(file){
 }
 function setLyricsWithSyl(parsedLines, dur, title, artist){
   lines = parsedLines; duration = dur || duration; T.duration = duration;
+  compareMap = {};
   currentLRC = ""; // 逐字文件不写回 LRC 文本，避免下次当行级重解析
   currentTitle = title || currentTitle; currentArtist = artist || currentArtist;
   $("#title").textContent = currentTitle; $("#artist").textContent = currentArtist;
@@ -1181,13 +1190,22 @@ function renderAll(){
   if(noSourceHint) return;   /* 无音源提示态：保留提示 DOM，不重建歌词 */
   const box = $("#lyrics");
   box.innerHTML = lines.map((l,i) =>
-    `<div class="line${settings.mode === "trans" ? " tr-mode" : ""}${l.syl && l.syl.length ? " syl-line" : ""}" data-i="${i}">${renderLine(i)}</div>`
+    `<div class="line${compareMap[i] ? " diff" : ""}${settings.mode === "trans" ? " tr-mode" : ""}${l.syl && l.syl.length ? " syl-line" : ""}" data-i="${i}">${renderLine(i)}${diffNote(i)}</div>`
   ).join("");
   cur = -1;
 }
+function diffNote(i){
+  const d = compareMap[i];
+  if(!d) return "";
+  return `<span class="diff-note">基准：${esc(d.ref)}${d.kind === "diff" ? " · 相似度 " + Math.round((d.score || 0) * 100) + "%" : ""}</span>`;
+}
 function refreshLine(i){
   const el = $(`.line[data-i="${i}"]`);
-  if(el){ el.classList.toggle("tr-mode", settings.mode === "trans"); el.innerHTML = renderLine(i); }
+  if(el){
+    el.classList.toggle("tr-mode", settings.mode === "trans");
+    el.classList.toggle("diff", !!compareMap[i]);
+    el.innerHTML = renderLine(i) + diffNote(i);
+  }
 }
 function scrollLyricIntoView(el){
   const box = $("#lyrics"); if(!box || !el) return;
@@ -1216,7 +1234,7 @@ let currentLRC = "";
 let bootStoreEmpty = false;   // 启动时 localStorage 是否无存档（用于区分首次使用 / 存档写坏）
 function dehydrate(){
   if(!activeTrack) return;
-  Object.assign(activeTrack, {overrides, transOverrides, timing, dict:dictionary, autoAdded:autoAdded.slice(),
+  Object.assign(activeTrack, {overrides, transOverrides, timing, compareMap:Object.assign({}, compareMap), dict:dictionary, autoAdded:autoAdded.slice(),
     sylLines:(lines.some(l=>l.syl) ? lines : null),
     globalOffset:settings.globalOffset, duration, lrc:currentLRC, title:currentTitle, artist:currentArtist,
     audioName:currentAudioName, videoName:currentVideoName, videoScale:currentVideoScale, audioOnly:currentAudioOnly});
@@ -1260,7 +1278,7 @@ function load(){
 }
 /* 切歌后重置搜索区：绝不让上一首的搜索词 / 候选结果 / 过滤词残留到新曲目 */
 function resetSearchArea(){
-  candidates = [];
+  candidates = []; pickMode = "lyrics";
   const q = $("#q"); if(q) q.value = currentTitle || "";
   const c = $("#candidates"); if(c) c.style.display = "none";
   const pt = $("#pick-toggle"); if(pt) pt.innerHTML = '选择匹配结果（按歌手 / 时长核对）…<span class="caret">▾</span>';
@@ -1288,6 +1306,7 @@ function hydrate(t){
   dictionary = t.dict || COMMON_DICT;
   translationTable = t.trans || {};
   autoAdded = Array.isArray(t.autoAdded) ? t.autoAdded.slice() : [];
+  compareMap = t.compareMap ? Object.assign({}, t.compareMap) : {};
   duration = t.duration || 161;
   currentTitle = t.title; currentArtist = t.artist;
   library.settings = settings;
@@ -1329,6 +1348,8 @@ function hydrate(t){
       if(!ok && activeTrack === t) audioMissing();
     });
   } else T.mode = "demo";
+  /* setLyrics 会清掉旧行号上的标记；切曲目必须在渲染前把本曲目的 compareMap 恢复回来 */
+  compareMap = t.compareMap ? Object.assign({}, t.compareMap) : {};
   rebuildMatcher(); renderAll(); applySettings(); renderTrackList(); setActive(-1); save(); resetSearchArea(); syncMediaSession();
 }
 function renderTrackList(){
@@ -1549,6 +1570,7 @@ function setLyrics(text, dur, title, artist, silent){
   const parsed = parseLRC(text, dur || duration);
   if(!parsed.length){ if(!silent) banner("没有解析到任何带时间戳的歌词行，请检查 .lrc 格式。", "err"); return; }
   currentLRC = text;
+  compareMap = {};   /* 歌词换了，旧行号上的比对标记失效 */
   lines = parsed; duration = dur || duration; T.duration = duration;
   currentTitle = title || currentTitle; currentArtist = artist || currentArtist;
   $("#title").textContent = currentTitle; $("#artist").textContent = currentArtist;
@@ -1576,11 +1598,81 @@ const COMMON_DICT = {
   "永遠":"えいえん","瞬間":"しゅんかん","未来":"みらい","過去":"かこ","現在":"げんざい",
   "大丈夫":"だいじょうぶ","ありがとう":"ありがとう","ごめん":"ごめん","さようなら":"さようなら"
 };
+/* ---------- 版本比对：只标文字差异，绝不替换歌词 ----------
+   归一化忽略空格/标点/浊音/片假名写法；两版用序列对齐（编辑距离）配对，
+   相似度 < 0.6 或无对应的本地行才标红，结果只存差异片段。 */
+const CMP_VOICED = "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ";
+const CMP_BASE   = "かきくけこさしすせそたちつてとはひふへほはひふへほ";
+function normCompare(s){
+  return String(s == null ? "" : s)
+    .replace(/[\s\u3000]/g, "")
+    .replace(/[、。，．！？!?,.:;：；「」『』（）()【】\[\]{}…—〜~♪♫＊*'"·]/g, "")
+    .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/[\u309b\u309c\u30fc]/g, "")
+    .replace(/[がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ]/g, c => CMP_BASE[CMP_VOICED.indexOf(c)])
+    .toLowerCase();
+}
+function levenshtein(a, b){
+  a = String(a || ""); b = String(b || "");
+  let prev = new Array(b.length + 1);
+  for(let j = 0; j <= b.length; j++) prev[j] = j;
+  for(let i = 1; i <= a.length; i++){
+    const row = new Array(b.length + 1); row[0] = i;
+    for(let j = 1; j <= b.length; j++){
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = row;
+  }
+  return prev[b.length];
+}
+function lineSimilarity(a, b){
+  if(!a && !b) return 1;
+  const max = Math.max(a.length, b.length);
+  return max ? 1 - levenshtein(a, b) / max : 1;
+}
+function parseRefLyrics(raw, dur){
+  const parsed = parseLRC(raw, dur || duration);
+  if(parsed.length) return parsed.map(x => x.text);
+  return String(raw).split(/\r?\n/).map(s => s.replace(/^\s*\[[^\]]*\]\s*/, "").trim()).filter(Boolean);
+}
+function buildCompareMap(localLines, refTexts){
+  const A = [], B = [];
+  localLines.forEach((l, i) => { const t = normCompare(l.text); if(t) A.push({i, t, raw:l.text}); });
+  refTexts.forEach((t, i) => { const n = normCompare(t); if(n) B.push({i, t:n, raw:t}); });
+  const n = A.length, m = B.length;
+  const dp = Array.from({length:n+1}, () => new Float64Array(m+1));
+  const sim = Array.from({length:n}, () => new Float64Array(m));
+  for(let i = 1; i <= n; i++) dp[i][0] = i;
+  for(let j = 1; j <= m; j++) dp[0][j] = j;
+  for(let i = 1; i <= n; i++) for(let j = 1; j <= m; j++){
+    const s = lineSimilarity(A[i-1].t, B[j-1].t);
+    sim[i-1][j-1] = s;
+    dp[i][j] = Math.min(dp[i-1][j-1] + (1 - s), dp[i-1][j] + 1, dp[i][j-1] + 1);
+  }
+  const map = {}; let unmatchedRef = 0;
+  let i = n, j = m;
+  while(i > 0 || j > 0){
+    if(i > 0 && j > 0){
+      const s = sim[i-1][j-1];
+      if(Math.abs(dp[i][j] - (dp[i-1][j-1] + (1 - s))) < 1e-9){
+        if(s < COMPARE_MIN_SIM) map[A[i-1].i] = {ref:B[j-1].raw, score:Math.round(s*100)/100, kind:"diff"};
+        i--; j--; continue;
+      }
+    }
+    if(i > 0 && Math.abs(dp[i][j] - (dp[i-1][j] + 1)) < 1e-9){
+      map[A[i-1].i] = {ref:"（基准无对应行）", score:0, kind:"missing"}; i--; continue;
+    }
+    if(j > 0){ unmatchedRef++; j--; continue; }
+    break;
+  }
+  return {map, unmatchedRef, compared:n, refs:m};
+}
 async function lrclibFetch(url, withHeader){
   const opt = withHeader ? {headers:{"X-User-Agent":"ShunranPractice/0.1 (local single-file app)"}} : {};
   return fetch(url, opt);
 }
 async function searchLRCLIB(){
+  pickMode = "lyrics";
   const q = $("#q").value.trim(); if(!q){ banner("先填曲名，例如：初音ミク", "err"); return; }
   const url = "https://lrclib.net/api/search?q=" + encodeURIComponent(q);
   banner("正在检索 LRCLIB…");
@@ -1607,6 +1699,53 @@ async function searchLRCLIB(){
   }
 }
 /* 说明：搜索失败不再清空歌词。若确实要清空当前歌词，请用独立的"清空歌词"操作。 */
+async function searchForCompare(){
+  const q = (currentTitle || $("#q").value || "").trim();
+  if(!q){ banner("先导入歌词或填曲名，再选基准条目。", "err"); return; }
+  const url = "https://lrclib.net/api/search?track_name=" + encodeURIComponent(q) +
+    (currentArtist ? "&artist_name=" + encodeURIComponent(currentArtist) : "");
+  banner("正在检索 LRCLIB 基准条目…");
+  try{
+    let res;
+    try{ res = await lrclibFetch(url, true); }
+    catch(e){ res = await lrclibFetch(url, false); }
+    if(res.status === 429) throw new Error("LRCLIB 限流，请 " + (res.headers.get("Retry-After") || "稍后") + " 秒后重试");
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if(!data.length) throw new Error("没有找到歌词");
+    pickMode = "compare"; candidates = data;
+    $("#pick-toggle").innerHTML = `找到 ${data.length} 条基准 · 下拉选择<span class="caret">▾</span>`;
+    $("#candidates").style.display = "flex";
+    renderCandidates(); openPick();
+    banner(`找到 <b>${data.length}</b> 条基准候选。选一条后只标文字差异，<b>不会改动当前歌词</b>。`);
+  }catch(e){
+    banner("版本比对检索失败：" + esc(e.message) + "。无法连接 LRCLIB 时请检查网络；当前歌词保持不变。", "err");
+  }
+}
+async function compareWithCandidate(id){
+  banner("正在取基准歌词…");
+  try{
+    const res = await lrclibFetch("https://lrclib.net/api/get/" + id, false);
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    const raw = d.syncedLyrics || d.plainLyrics;
+    if(!raw){ banner("这条结果没有可用歌词文本，换一条再试。当前歌词保持不变。", "err"); return; }
+    if(!lines.length){ banner("当前曲目还没有歌词，先导入 .lrc 或搜 LRCLIB 载入再比对。", "err"); return; }
+    const ref = parseRefLyrics(raw, d.duration || duration);
+    const r = buildCompareMap(lines, ref);
+    compareMap = r.map; renderAll(); save();
+    const n = Object.keys(compareMap).length;
+    banner(n
+      ? `已按「${esc(d.trackName)} · ${esc(d.artistName)}」标出 <b>${n}</b> 行差异（比对 ${r.compared} 行）。只标红不改词，点词可手动改。`
+      : `与「${esc(d.trackName)}」文字一致，没有差异（不误报）。`);
+  }catch(e){
+    banner("版本比对失败：" + esc(e.message) + "。无法连接 LRCLIB 时请检查网络；当前歌词保持不变。", "err");
+  }
+}
+function clearCompare(){
+  if(!Object.keys(compareMap).length){ banner("当前没有比对标记。"); return; }
+  compareMap = {}; renderAll(); save(); banner("已清除比对标记，歌词本体未改。");
+}
 function renderCandidates(){
   const box = $("#pick-items"); if(!box) return;
   const s = $("#pick-search");
@@ -1737,6 +1876,8 @@ $("#syl-file").onchange = e => {
 };
 $("#auto-reading").onclick = autoAnnotate;
 $("#search").onclick = searchLRCLIB;
+$("#compare").onclick = searchForCompare;
+$("#compare-clear").onclick = clearCompare;
 $("#q").onkeydown = e => { if(e.key === "Enter") searchLRCLIB(); };
 $("#candidates").addEventListener("click", e => {
   if(e.target.closest("#pick-toggle")){
@@ -1745,7 +1886,11 @@ $("#candidates").addEventListener("click", e => {
     return;
   }
   const item = e.target.closest(".pick-item");
-  if(item){ closePick(); chooseCandidate(Number(item.dataset.cid)); }
+  if(item){
+    closePick();
+    const id = Number(item.dataset.cid);
+    if(pickMode === "compare") compareWithCandidate(id); else chooseCandidate(id);
+  }
 });
 $("#candidates").addEventListener("input", e => { if(e.target.id === "pick-search") renderCandidates(); });
 $$(".rate").forEach(b => b.onclick = () => setRate(+b.dataset.r));
@@ -1970,7 +2115,7 @@ async function importLibraryBackup(file){
   if(target){
     hydrate(target);
   } else {
-    activeTrack = null; lines = []; cur = -1; currentLRC = "";
+    activeTrack = null; lines = []; cur = -1; currentLRC = ""; compareMap = {};
     $("#lyrics").innerHTML = '<div class="line">曲库还是空的。请导入 .lrc，或用「搜 LRCLIB」找歌词；音视频可在上方选择。</div>';
     renderTrackList(); save();
   }

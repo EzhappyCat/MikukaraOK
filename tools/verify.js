@@ -478,4 +478,44 @@ try{
   ok('B1 快照实测含设置与修正字段', !!snap && snap.library.settings.theme === 'dark' && typeof snap.library.tracks[0].overrides === 'object');
   ok('B1 快照不含 Blob / dataURL', !!snap && !/Blob|dataURL/.test(JSON.stringify(snap.library)));
 }catch(e){ ok('B1 快照函数实跑', false, e.message); }
+
+/* ---------- B2：歌词版本比对（下拉自选基准，只标红不改） ---------- */
+ok('B2 版本比对入口存在且无「采用」按钮', html.includes('id="compare"') && html.includes('>版本比对<') && html.includes('id="compare-clear"') && !html.includes('采用'));
+ok('B2 候选面板按模式分流', html.includes('let pickMode = "lyrics"') && html.includes('if(pickMode === "compare") compareWithCandidate(id); else chooseCandidate(id);'));
+ok('B2 比对按当前曲目名+歌手检索', html.includes('track_name=') && html.includes('&artist_name=') && html.includes('pickMode = "compare"'));
+ok('B2 比对取基准歌词不调用 setLyrics', !/async function compareWithCandidate[\s\S]{0,2500}setLyrics\(/.test(html));
+ok('B2 断网/取数失败明确提示', html.includes('版本比对失败：') && html.includes('无法连接 LRCLIB 时请检查网络'));
+ok('B2 比对结果只存差异片段并持久化', html.includes('let compareMap = {}') && html.includes('compareMap:Object.assign({}, compareMap)') && html.includes('compareMap = t.compareMap ? Object.assign({}, t.compareMap) : {};'));
+ok('B2 差异行渲染与基准片段', html.includes('.line.diff') && html.includes('class="diff-note"') && html.includes('${diffNote(i)}') && html.includes('el.classList.toggle("diff"'));
+ok('B2 歌词更换后清除旧标记', /currentLRC = text;\s*compareMap = \{\};/.test(html) && /lines = parsedLines; duration = dur \|\| duration; T\.duration = duration;\s*compareMap = \{\};/.test(html));
+ok('B2 切曲目在渲染前恢复标记', html.includes('setLyrics 会清掉旧行号上的标记') && /compareMap = t\.compareMap \? Object\.assign\(\{\}, t\.compareMap\) : \{\};\s*rebuildMatcher\(\); renderAll\(\)/.test(html));
+const cmpSrc = [
+  'const COMPARE_MIN_SIM = 0.6;',
+  'const CMP_VOICED = "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ";',
+  'const CMP_BASE = "かきくけこさしすせそたちつてとはひふへほはひふへほ";',
+  (html.match(/function normCompare\(s\)\{[\s\S]*?\n\}/)||[''])[0],
+  (html.match(/function levenshtein\(a, b\)\{[\s\S]*?\n\}/)||[''])[0],
+  (html.match(/function lineSimilarity\(a, b\)\{[\s\S]*?\n\}/)||[''])[0],
+  (html.match(/function buildCompareMap\(localLines, refTexts\)\{[\s\S]*?\n\}/)||[''])[0]
+].join('\n');
+try{
+  const cmpCtx = {Float64Array, Array, Math, String, Number, Object, JSON};
+  require('vm').runInNewContext(cmpSrc + '\nthis.api = {normCompare, levenshtein, lineSimilarity, buildCompareMap};', cmpCtx);
+  const api = cmpCtx.api;
+  ok('B2 归一化忽略空格/标点/片假名/浊音', api.normCompare(' コーヒー、飲む！ ') === api.normCompare('こーひー飲む'));
+  ok('B2 编辑距离与相似度计算正确', api.levenshtein('abc','abd') === 1 && api.lineSimilarity('abc','abc') === 1 && api.lineSimilarity('abc','xyz') === 0);
+  const local = [{text:'今日はいい天気'}, {text:'彼女と映画を見た'}, {text:'また明日ね'}];
+  const rSame = api.buildCompareMap(local, ['今日は、いい 天気！','彼女と映画を見た','また明日ね']);
+  const rDiff = api.buildCompareMap(local, ['今日は、いい 天気！','全然違う文章です','また明日ね']);
+  const rShort = api.buildCompareMap(local, ['今日はいい天気','また明日ね']);
+  ok('B2 同版本零差异不误报', Object.keys(rSame.map).length === 0);
+  ok('B2 差异行定位并带基准片段', !!rDiff.map[1] && rDiff.map[1].ref === '全然違う文章です' && rDiff.map[1].score < 0.6);
+  ok('B2 基准无对应行标红', !!rShort.map[1] && rShort.map[1].kind === 'missing');
+}catch(e){ ok('B2 比对函数实跑', false, e.message); }
+const cmpStore = {tracks:[{id:'C', title:'曲C', artist:'', duration:30,
+  lrc:'[00:01.00]一行\n[00:02.00]二行', dict:{}, trans:{}, overrides:{}, transOverrides:{}, timing:{},
+  compareMap:{'0':{ref:'基准行', score:0.4, kind:'diff'}}, globalOffset:0}],
+  activeId:'C', settings:{rate:0.75, mode:'ruby', theme:'dark', volume:0.5}};
+const bootCmp = bootWithStore({'miku-karaoke.library.v1':JSON.stringify(cmpStore)});
+ok('B2 比对标记随存档恢复并渲染标红', bootCmp.ok && /class="line diff/.test(bootCmp.els['#lyrics'].innerHTML) && /基准行/.test(bootCmp.els['#lyrics'].innerHTML), bootCmp.err);
 process.exit(fail ? 1 : 0);
