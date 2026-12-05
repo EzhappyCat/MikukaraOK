@@ -1,0 +1,20 @@
+{
+  "name": "mikukaraok",
+  "version": "2.1.0",
+  "description": "MikukaraOK - offline Japanese karaoke practice tool with furigana, line looping and LRCLIB search",
+  "main": "src/main.js",
+  "author": "Ezneko",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron src",
+    "verify": "node tools/verify.js",
+    "build:local": "node tools/build-local.js",
+    "build:public": "node tools/build-public.js"
+  },
+  "devDependencies": {
+    "@electron/asar": "^3.4.1",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  }
+}

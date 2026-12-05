@@ -1,0 +1,37 @@
+{
+  "name": "mikukara",
+  "version": "2.1.0",
+  "description": "MikuKara - Japanese karaoke practice tool (Local-first, single-page)",
+  "main": "main.js",
+  "author": "MikuKara",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.local.mikukara",
+    "productName": "MikuKara",
+    "files": [
+      "index.html",
+      "main.js",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "artifactName": "MikuKara-${version}-portable.exe"
+    },
+    "portable": {
+      "artifactName": "MikuKara-${version}-portable.exe"
+    },
+    "compression": "maximum"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  }
+}
