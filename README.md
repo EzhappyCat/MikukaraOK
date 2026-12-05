@@ -2,7 +2,7 @@
 
 离线优先的桌面跟唱练习工具：假名注音、逐句循环、慢速播放、本地音视频、LRCLIB 歌词搜索。网页与 Electron 共用同一份单文件前端源码。
 
-> 仓库状态：**基线已纳管（A1–A4 完成），当前版本 2.3.0**。源码基线来自 `MikuKara-v5/run-fixed28`，内置示例曲已移除；`good-2.1.0-baseline` 标签标记用户确认的接手基线。门禁实测 293 passed / 0 failed。尚未 push / 发布 release。
+> 仓库状态：**基线已纳管（A1–A4 完成），当前版本 2.4.0**。源码基线来自 `MikuKara-v5/run-fixed28`，内置示例曲已移除；`good-2.1.0-baseline` 标签标记用户确认的接手基线。门禁实测 308 passed / 0 failed。尚未 push / 发布 release。
 
 ## 快速开始
 
@@ -54,6 +54,10 @@ node tools/verify.js                 # 质量门禁
 - **标红不改词**：不会把基准歌词写进当前曲目；要改仍走点词编辑。没有「采用」按钮，判断权在你。
 - 标记跟随曲目存盘（ `compareMap` ），切歌、重启、全库备份都会保留；换歌词后旧标记自动失效，重新点按钮即可重算。
 - 断网或 LRCLIB 出错会明确提示，当前歌词保持不变。
+
+### 移动端（Android / WebView）
+
+桌面 Electron 行为不变；前端已备好触屏 44px 触控目标、平板横屏两栏、SAF 文件选择桥、持久存储申请、Worker 后台注音与原生锁屏控制回传。**仓库暂不含 Android 工程 / APK**，宿主接口契约与接入步骤见 [docs/MOBILE-INTEGRATION.md](docs/MOBILE-INTEGRATION.md)。
 
 详细功能说明见 [docs/README-legacy.md](docs/README-legacy.md)，设计与决策见 [docs/DESIGN.md](docs/DESIGN.md) / [docs/DESIGN-10-v2.md](docs/DESIGN-10-v2.md)，上架计划见 [docs/PUBLISH-PLAN.md](docs/PUBLISH-PLAN.md)。
 

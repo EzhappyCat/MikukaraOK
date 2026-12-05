@@ -335,7 +335,7 @@ ok('自动注音按钮存在并绑定', /id="auto-reading"/.test(html) && /\$\("
 ok('逐字导入按钮存在并绑定', /id="pick-syl"/.test(html) && /\$\("#syl-file"\)\.onchange/.test(html));
 ok('词表懒加载：DecompressionStream 解压 gzip', /DecompressionStream\("gzip"\)/.test(html) && /atob\(b64\)/.test(html));
 ok('自动注音只填空不覆盖(碰过跳过)', /hasOwnProperty\.call\(overrides, hit\) && !dictionary\[hit\] && KANJI_RE\.test\(hit\)/.test(html));
-ok('自动注音整行最长匹配（非先切单字）', /const cand = byFirst\[text\[i\]\]/.test(html) && /text\.startsWith\(k, i\)/.test(html));
+ok('自动注音整行最长匹配（非先切单字）', /const cand = byFirst\[text\[i\]\]/.test(html) && /text\.startsWith\((?:k|cand\[j\]), i\)/.test(html));
 ok('自动注音复制字典避免污染 COMMON_DICT', /dictionary = Object\.assign\(\{\}, dictionary\)/.test(html));
 ok('matcher 改为按首字符分组', /matcherByFirst\[text\[i\]\]/.test(html) && /matcherByFirst\[c\] \|\| \(matcherByFirst\[c\] = \[\]\)/.test(html));
 ok('逐字结构 syl 带绝对时间', /t: p\[0\],\s*text: p\[1\]/.test(html));
@@ -518,4 +518,65 @@ const cmpStore = {tracks:[{id:'C', title:'曲C', artist:'', duration:30,
   activeId:'C', settings:{rate:0.75, mode:'ruby', theme:'dark', volume:0.5}};
 const bootCmp = bootWithStore({'miku-karaoke.library.v1':JSON.stringify(cmpStore)});
 ok('B2 比对标记随存档恢复并渲染标红', bootCmp.ok && /class="line diff/.test(bootCmp.els['#lyrics'].innerHTML) && /基准行/.test(bootCmp.els['#lyrics'].innerHTML), bootCmp.err);
-process.exit(fail ? 1 : 0);
+/* ---------- B3：移动端适配（触控 / SAF / 前台服务 / 持久化 / Worker） ---------- */
+ok('B3 触屏目标 ≥44px 且不影响桌面', /@media\(pointer:coarse\)/.test(html) && /button,select,input\[type=text\],\.pick-item,\.track-item\{min-height:44px\}/.test(html));
+ok('B3 平板横屏两栏、手机竖屏单列', /@media\(min-width:820px\) and \(orientation:landscape\)/.test(html) && /#video-panel\{grid-column:1\}/.test(html) && /#lyrics\{grid-column:2/.test(html));
+ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 7);
+ok('B3 已无直接 input.click 的文件按钮', !/\$\("#(?:audio|lrc|syl|json|library|bg)-file"\)\.click\(\)/.test(html));
+ok('B3 启动时申请持久化存储', /requestPersistentStorage\(\);\s*\/\* 移动端/.test(html) && html.includes('navigator.storage.persist'));
+ok('B3 原生媒体桥 update / position / stop', html.includes('window.__mobile.mediaUpdate({') && html.includes('window.__mobile.mediaPosition(t)') && html.includes('window.__mobile.mediaStop()') && html.includes('now - __lastMobilePush > 5000'));
+ok('B3 原生锁屏按钮回传入口', html.includes('window.mikukaraMobileAction = function(action)') && html.includes('action === "play"') && html.includes('action === "next"'));
+ok('B3 词表解压与注音搬进 Worker', /new Worker\(url\)/.test(html) && html.includes('const DICT_WORKER_SRC = String.raw`') && html.includes('dictWorkerTask({op:"dict", b64:b64})') && html.includes('dictWorkerTask({op:"annotate", b64:b64, lines:texts})'));
+ok('B3 Worker 不可用时主线程兜底', html.includes('catch(e){ return parseDictB64(b64); }') && html.includes('inWorker = false') && html.includes('annotateInMain(await loadAutoDict(), texts)'));
+ok('B3 只填空不覆盖语义保留', /hasOwnProperty\.call\(overrides, hit\) && !dictionary\[hit\] && KANJI_RE\.test\(hit\)/.test(html) && html.includes('dictionary = Object.assign({}, dictionary)'));
+try{
+  const b3ActSrc = (html.match(/window\.mikukaraMobileAction = function\(action\)\{[\s\S]*?\n\};/)||[''])[0];
+  const b3Log = {calls:[]};
+  const b3ActCtx = {window:{}, T:{playing:false}, lines:[{},{}], cur:0,
+    togglePlay(){ b3Log.calls.push('toggle'); b3ActCtx.T.playing = !b3ActCtx.T.playing; },
+    jump:i=>b3Log.calls.push('jump:'+i), clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
+    syncMediaSession:()=>b3Log.calls.push('sync')};
+  require('vm').runInNewContext(b3ActSrc+'\nthis.run=window.mikukaraMobileAction;', b3ActCtx);
+  b3ActCtx.run('play'); b3ActCtx.run('next'); b3ActCtx.run('pause');
+  ok('B3 锁屏按钮回传实跑', b3Log.calls.join(',') === 'toggle,sync,jump:1,sync,toggle,sync', b3Log.calls.join(','));
+}catch(e){ ok('B3 锁屏按钮回传探针', false, e.message); }
+var b3Pending = Promise.resolve();
+try{
+  const zlib = require('zlib');
+  const b3Mark = 'const DICT_WORKER_SRC = String.raw`';
+  const b3Start = html.indexOf(b3Mark);
+  const b3End = b3Start < 0 ? -1 : html.indexOf('\n`;', b3Start);
+  const b3WorkerSrc = b3Start < 0 || b3End < 0 ? '' : html.slice(b3Start + b3Mark.length, b3End);
+  if(typeof DecompressionStream !== 'undefined' && b3WorkerSrc){
+    const b3B64 = zlib.gzipSync(Buffer.from('炭酸=サイダー\n今日=きょう\n漢字=かんじ\n')).toString('base64');
+    let msg = null;
+    const b3Self = {postMessage:m => { msg = m; }};
+    require('vm').runInNewContext(b3WorkerSrc, {self:b3Self, atob, Uint8Array, Blob, DecompressionStream, Response, performance, Date, Object, String, Error, Promise});
+    const tick = () => new Promise(r => setTimeout(r, 40));
+    b3Pending = (async () => {
+      b3Self.onmessage({data:{op:'dict', b64:b3B64}}); await tick();
+      ok('B3 Worker 实跑解压 gzip 词表', !!msg && msg.op === 'dict' && msg.map['炭酸'] === 'サイダー');
+      msg = null;
+      b3Self.onmessage({data:{op:'annotate', b64:b3B64, lines:['炭酸','今日の漢字']}}); await tick();
+      ok('B3 Worker 实跑整行最长匹配注音', !!msg && msg.op === 'annotate' && JSON.stringify(msg.add) === JSON.stringify([['炭酸','サイダー'],['今日','きょう'],['漢字','かんじ']]));
+      const b3PickSrc = (html.match(/function pickFile\(sel\)\{[\s\S]*?\n\}/)||[''])[0];
+      const b3PersistSrc = (html.match(/async function requestPersistentStorage\(\)\{[\s\S]*?\n\}/)||[''])[0];
+      const mkCtx = (bridge, storage) => {
+        const log = {clicks:0};
+        const sb = {window:bridge?{__mobile:bridge}:{}, document:{querySelector:()=>({click(){log.clicks++;}})}, navigator:storage?{storage}:{}, Promise};
+        sb.$ = s => sb.document.querySelector(s);
+        require('vm').runInNewContext(b3PickSrc+'\n'+b3PersistSrc+'\nthis.pick=pickFile;this.persist=requestPersistentStorage;', sb);
+        return {sb, log};
+      };
+      const handled = mkCtx({pickFile:()=>true}, null);
+      const r1 = handled.sb.pick('#audio-file');
+      const declined = mkCtx({pickFile:()=>false}, null);
+      const r2 = declined.sb.pick('#lrc-file');
+      const granted = mkCtx(null, {persisted:async()=>false, persist:async()=>true});
+      const p1 = await granted.sb.persist();
+      ok('B3 SAF 桥接优先、缺失时退回 input.click', r1 === true && handled.log.clicks === 0 && r2 === false && declined.log.clicks === 1);
+      ok('B3 持久存储申请实跑', p1 === true);
+    })().catch(e => { ok('B3 移动端探针执行', false, e.message); });
+  }
+}catch(e){ ok('B3 Worker / 桥接探针执行', false, e.message); }
+b3Pending.then(() => process.exit(fail ? 1 : 0));

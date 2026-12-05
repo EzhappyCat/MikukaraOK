@@ -60,6 +60,22 @@ html.bg-no-frost[data-bg="frost"] .panel,html.bg-no-frost[data-bg="frost"] .tran
   .app{zoom:1}
   .mode-btns{flex-wrap:wrap}   /* 窄窗口才允许模式按钮换行 */
 }
+/* 触屏设备：可点目标不小于 44px（iOS HIG / Material 的最小触控口径），
+   只作用于粗指针，桌面端视觉与布局完全不变。 */
+@media(pointer:coarse){
+  button,select,input[type=text],.pick-item,.track-item{min-height:44px}
+  button.mini,.mode-btns .disp{min-height:44px;padding:8px 10px}
+  input[type=range]{height:44px}
+  .track-item{padding:10px 12px}
+}
+/* 平板横屏两栏：曲库/设置/播控通栏，视频与歌词并排；
+   手机竖屏仍是原来的单列长条，不受影响。 */
+@media(min-width:820px) and (orientation:landscape){
+  .app{display:grid;grid-template-columns:minmax(320px,5fr) minmax(360px,6fr);align-items:start}
+  #library-panel,#settings-panel,#transport{grid-column:1/-1}
+  #video-panel{grid-column:1}
+  #lyrics{grid-column:2;max-height:none;min-height:420px}
+}
 /* Win10 风格自绘标题栏：顶部 32px 交给系统画 — □ X，这块留给拖动窗口 */
 html.electron .app{padding-top:44px}
 /* 自绘标题栏：脱离居中的 .app，fixed 贴整个窗口顶端右侧；不随 zoom 缩放 */
@@ -353,6 +369,25 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
 "use strict";
 const $ = s => document.querySelector(s);
 const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+/* 移动端文件选择：Android WebView 由宿主 WebChromeClient 走 SAF 接管；
+   宿主没接桥或返回 false 时退回桌面 input.click()，行为与 Electron 版一致。 */
+function pickFile(sel){
+  if(window.__mobile && typeof window.__mobile.pickFile === "function"){
+    try{ if(window.__mobile.pickFile(sel) === true) return true; }catch(e){}
+  }
+  const input = $(sel); if(input && typeof input.click === "function") input.click();
+  return false;
+}
+/* 持久化存储：移动端系统清缓存会抹掉 IndexedDB/localStorage，能申请就申请；
+   不支持或用户拒绝时静默继续，桌面端本身不需要。 */
+async function requestPersistentStorage(){
+  try{
+    if(!navigator.storage) return false;
+    if(typeof navigator.storage.persisted === "function" && await navigator.storage.persisted()) return true;
+    if(typeof navigator.storage.persist === "function") return !!(await navigator.storage.persist());
+  }catch(e){}
+  return false;
+}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const fmt = t => { t=Math.max(0,t); const m=Math.floor(t/60), s=t-m*60; return String(m).padStart(2,"0")+":"+s.toFixed(1).padStart(4,"0"); };
@@ -983,71 +1018,150 @@ function segment(text){
 /* ---------- 离线自动注音（增量9）----------
    词表在 reading-dict.js（gzip+base64），只在用户点「自动注音」时懒加载解压。
    原则：只填空、不覆盖。已有读音（词典 / 用户修正 / 歌词自带假名）一律保留。 */
+/* 词表解压 + 最长匹配都搬进 Worker：2.5MB 词表在手机上同步解压/建索引会卡住 UI。
+   单文件 HTML 无法外链 worker，所以用 Blob URL 内联；Worker 不可用时退回主线程路径。 */
+const DICT_WORKER_SRC = String.raw`
+'use strict';
+function decodeB64(b64){
+  var bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+function parseDict(u8){
+  if(typeof DecompressionStream === 'undefined') return Promise.reject(new Error('当前浏览器不支持 DecompressionStream'));
+  var stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).text().then(function(text){
+    var map = {};
+    text.split('\n').forEach(function(line){ var p = line.indexOf('='); if(p > 0) map[line.slice(0,p)] = line.slice(p+1); });
+    return map;
+  });
+}
+var KANJI = /[一-龯々〆ヶ]/;
+self.onmessage = function(ev){
+  var d = ev.data || {};
+  var t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  parseDict(decodeB64(d.b64 || '')).then(function(dict){
+    var ms = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0);
+    if(d.op === 'dict'){ self.postMessage({op:'dict', map:dict, ms:ms}); return; }
+    var byFirst = {}, add = [];
+    Object.keys(dict).forEach(function(k){ var c = k[0]; (byFirst[c] || (byFirst[c] = [])).push(k); });
+    Object.keys(byFirst).forEach(function(c){ byFirst[c].sort(function(a,b){ return b.length - a.length; }); });
+    (d.lines || []).forEach(function(text){
+      var i = 0;
+      while(i < text.length){
+        var cand = byFirst[text[i]] || [], hit = null;
+        for(var j=0;j<cand.length;j++){ if(text.startsWith(cand[j], i)){ hit = cand[j]; break; } }
+        if(hit){ if(KANJI.test(hit)) add.push([hit, dict[hit]]); i += hit.length; } else i++;
+      }
+    });
+    self.postMessage({op:'annotate', add:add, ms:ms});
+  }).catch(function(e){ self.postMessage({op:'error', message:String((e && e.message) || e)}); });
+};
+`;
+let dictWorker = null, dictWorkerBroken = false;
+function getDictWorker(){
+  if(dictWorkerBroken || typeof Worker === "undefined") return null;
+  if(dictWorker) return dictWorker;
+  try{
+    const url = URL.createObjectURL(new Blob([DICT_WORKER_SRC], {type:"text/javascript"}));
+    dictWorker = new Worker(url);
+    setTimeout(() => { try{ URL.revokeObjectURL(url); }catch(e){} }, 1000);
+    return dictWorker;
+  }catch(e){ dictWorkerBroken = true; return null; }
+}
+function dictWorkerTask(payload){
+  return new Promise((resolve, reject) => {
+    const w = getDictWorker();
+    if(!w){ reject(new Error("Worker 不可用")); return; }
+    let done = false;
+    const timer = setTimeout(() => { if(done) return; done = true; reject(new Error("Worker 超时")); }, 30000);
+    const onMsg = ev => {
+      if(done || !ev.data) return;
+      done = true; clearTimeout(timer); w.removeEventListener("message", onMsg); w.removeEventListener("error", onErr);
+      if(ev.data.op === "error") reject(new Error(ev.data.message)); else resolve(ev.data);
+    };
+    const onErr = () => {
+      if(done) return;
+      done = true; clearTimeout(timer); w.removeEventListener("message", onMsg);
+      dictWorkerBroken = true; reject(new Error("Worker 执行失败"));
+    };
+    w.addEventListener("message", onMsg);
+    w.addEventListener("error", onErr);
+    try{ w.postMessage(payload); }catch(e){ onErr(); }
+  });
+}
+async function parseDictText(u8){
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const text = await new Response(stream).text();
+  const map = {};
+  text.split("\n").forEach(line => { const p = line.indexOf("="); if(p > 0) map[line.slice(0,p)] = line.slice(p+1); });
+  return map;
+}
+function parseDictB64(b64){
+  if(typeof DecompressionStream === "undefined") throw new Error("当前浏览器不支持 DecompressionStream，请用新版 Edge/Chrome");
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+  return parseDictText(u8);
+}
 let autoDictPromise = null;
 function loadAutoDict(){
   if(autoDictPromise) return autoDictPromise;
   autoDictPromise = (async () => {
     const b64 = window.__RDGZ__;
     if(!b64) throw new Error("未找到 reading-dict.js，请把它与 index.html 放在同一目录");
-    if(typeof DecompressionStream === "undefined") throw new Error("当前浏览器不支持 DecompressionStream，请用新版 Edge/Chrome");
-    const bin = atob(b64), u8 = new Uint8Array(bin.length);
-    for(let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
-    const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const text = await new Response(stream).text();
-    const map = {};
-    text.split("\n").forEach(line => {
-      const p = line.indexOf("=");
-      if(p > 0) map[line.slice(0,p)] = line.slice(p+1);
-    });
-    return map;
+    try{ const r = await dictWorkerTask({op:"dict", b64:b64}); return r.map; }
+    catch(e){ return parseDictB64(b64); }   /* Worker 不可用 / 出错时主线程兜底 */
   })();
   return autoDictPromise;
 }
 const KANJI_RE = /[一-龯々〆ヶ]/;
-async function autoAnnotate(){
-  if(!lines.length){ banner("先导入歌词再自动注音。", "err"); return; }
-  let dict;
-  try{ dict = await loadAutoDict(); }
-  catch(e){ banner("自动注音失败：" + esc(e.message), "err"); return; }
-
-  // 关键：dictionary 可能是 COMMON_DICT 的共享引用，先复制再改，绝不污染全局底表
-  dictionary = Object.assign({}, dictionary);
-  const t0 = performance.now();
-  let added = 0;
-
-  // 用整行做最长匹配：词表里多是 2-4 字词，若先 segment 成单字就全查不到了。
-  // 按首字符分组索引，长词优先；命中后写入 dictionary，后续 segment 自然按最长匹配。
-  const byFirst = {};
-  Object.keys(dict).forEach(k => {
-    const c = k[0];
-    (byFirst[c] || (byFirst[c] = [])).push(k);
-  });
+/* 主线程兜底：与 worker 里的 annotate 同语义（长词优先、只挑含汉字的命中项） */
+function annotateInMain(dict, texts){
+  const byFirst = {}, add = [];
+  Object.keys(dict).forEach(k => { const c = k[0]; (byFirst[c] || (byFirst[c] = [])).push(k); });
   Object.keys(byFirst).forEach(c => byFirst[c].sort((a,b) => b.length - a.length));
-
-  lines.forEach(l => {
-    const text = l.syl && l.syl.length ? l.syl.map(s=>s.text).join("") : l.text;
+  texts.forEach(text => {
     let i = 0;
     while(i < text.length){
       const cand = byFirst[text[i]] || [];
       let hit = null;
-      for(let j=0;j<cand.length;j++){
-        const k = cand[j];
-        if(text.startsWith(k, i)){ hit = k; break; }
-      }
-      if(hit){
-        /* 碰过就跳过：手动改过(有值)或删过(空串)都算碰过，用 hasOwnProperty 而非 !值。
-           否则删掉的词会被底表偷偷补回，且"新增 N 个"计数虚高。 */
-        if(!Object.prototype.hasOwnProperty.call(overrides, hit) && !dictionary[hit] && KANJI_RE.test(hit)){
-          dictionary[hit] = dict[hit];
-          if(autoAdded.indexOf(hit) < 0) autoAdded.push(hit);  // 记下机器标的，供"清除自动注音"精确回滚
-          added++;
-        }
-        i += hit.length;
-      } else i++;
+      for(let j=0;j<cand.length;j++){ if(text.startsWith(cand[j], i)){ hit = cand[j]; break; } }
+      if(hit){ if(KANJI_RE.test(hit)) add.push([hit, dict[hit]]); i += hit.length; } else i++;
+    }
+  });
+  return add;
+}
+async function autoAnnotate(){
+  if(!lines.length){ banner("先导入歌词再自动注音。", "err"); return; }
+  const b64 = window.__RDGZ__;
+  if(!b64){ banner("自动注音失败：未找到 reading-dict.js，请把它与 index.html 放在同一目录", "err"); return; }
+  const texts = lines.map(l => l.syl && l.syl.length ? l.syl.map(s=>s.text).join("") : l.text);
+  const t0 = performance.now();
+  let pairs, ms, inWorker = true;
+  try{
+    const r = await dictWorkerTask({op:"annotate", b64:b64, lines:texts});
+    pairs = r.add; ms = r.ms;
+  }catch(e){
+    inWorker = false;
+    try{ pairs = annotateInMain(await loadAutoDict(), texts); }
+    catch(err){ banner("自动注音失败：" + esc(err.message), "err"); return; }
+    ms = Math.round(performance.now() - t0);
+  }
+  // 关键：dictionary 可能是 COMMON_DICT 的共享引用，先复制再改，绝不污染全局底表
+  dictionary = Object.assign({}, dictionary);
+  let added = 0;
+  pairs.forEach(pair => {
+    const hit = pair[0];
+    /* 碰过就跳过：手动改过(有值)或删过(空串)都算碰过，用 hasOwnProperty 而非 !值。
+       否则删掉的词会被底表偷偷补回，且"新增 N 个"计数虚高。 */
+    if(!Object.prototype.hasOwnProperty.call(overrides, hit) && !dictionary[hit] && KANJI_RE.test(hit)){
+      dictionary[hit] = pair[1];
+      if(autoAdded.indexOf(hit) < 0) autoAdded.push(hit);  // 记下机器标的，供"清除自动注音"精确回滚
+      added++;
     }
   });
   rebuildMatcher(); renderAll(); setActive(-1); save();
-  banner(`自动注音完成：新增 <b>${added}</b> 个词的假名，用时 ${Math.round(performance.now()-t0)}ms。` +
+  banner(`自动注音完成：新增 <b>${added}</b> 个词的假名，用时 ${ms}ms${inWorker ? "（后台线程）" : ""}。` +
     `你手动改过 / 删过的不会被覆盖；标注不满意可点「清除自动注音」只撤机器标的。`);
 }
 function segsOf(idx){
@@ -1101,6 +1215,12 @@ applyPitchPreserve();
    键盘上的 ▶/⏸（媒体键）会被 Windows 广播给所有注册了媒体会话的窗口。
    这里显式接管并始终指向当前音源，避免 resurrect 后台缓存里的旧歌。 */
 function syncMediaSession(){
+  /* 移动端：Web MediaSession 在 WebView 里未必驱动锁屏，先推给原生前台服务桥。 */
+  try{
+    if(window.__mobile && typeof window.__mobile.mediaUpdate === "function")
+      window.__mobile.mediaUpdate({title:currentTitle || "MikuKara", artist:currentArtist || "",
+        playing:!!T.playing, position:T.currentTime || 0, duration:T.duration || 0});
+  }catch(e){}
   try{
     if(!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
@@ -1126,10 +1246,21 @@ function releaseMediaSession(){
     });
   }catch(e){}
 }
+/* 原生锁屏按钮回传：Android 前台服务的 MediaSessionCompat 收到按键后调用此入口 */
+window.mikukaraMobileAction = function(action){
+  try{
+    if(action === "play" && !T.playing) togglePlay();
+    else if(action === "pause" && T.playing) togglePlay();
+    else if((action === "next" || action === "prev") && lines.length)
+      jump(clamp(action === "next" ? cur+1 : cur-1, 0, lines.length-1));
+    syncMediaSession();
+  }catch(e){}
+};
 /* 退出 / 切歌时彻底停掉媒体，防止"关了软件还有声音" */
 window.addEventListener("pagehide", () => {
   try{ audio.pause(); video.pause(); }catch(e){}
   releaseMediaSession();
+  try{ if(window.__mobile && typeof window.__mobile.mediaStop === "function") window.__mobile.mediaStop(); }catch(e){}
 });
 
 /* ---------- 句子边界（含句级微调） ---------- */
@@ -1825,7 +1956,7 @@ function replayCurrent(){
 }
 
 /* ---------- 事件 ---------- */
-$("#pick-audio").onclick = () => $("#audio-file").click();
+$("#pick-audio").onclick = () => pickFile("#audio-file");
 $("#video-audio-only").onclick = toggleAudioOnly;
 $("#clear-video").onclick = clearStoredVideo;
 $("#video-fullscreen").onclick = toggleVideoFullscreen;
@@ -1862,14 +1993,14 @@ $("#audio-file").onchange = e => {
   else attachAudio(arr[0]);
   e.target.value = "";
 };
-$("#pick-lrc").onclick = () => $("#lrc-file").click();
+$("#pick-lrc").onclick = () => pickFile("#lrc-file");
 $("#lrc-file").onchange = e => {
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();
   r.onload = () => { setLyrics(r.result, duration, guessFromFile(f.name).title, ""); banner("已导入本地 LRC。该来源通常不含注音，可点词补，或把读音表导入。"); };
   r.readAsText(f, "utf-8");
 };
-$("#pick-syl").onclick = () => $("#syl-file").click();
+$("#pick-syl").onclick = () => pickFile("#syl-file");
 $("#syl-file").onchange = e => {
   const f = e.target.files[0]; if(!f) return;
   importSyllableFile(f); e.target.value = "";
@@ -1913,7 +2044,7 @@ $("#bg-toggle").onclick = () => {
   const ex = $("#bg-extra"); ex.hidden = !ex.hidden;
   $("#bg-toggle").textContent = (ex.hidden ? "" : "收起 ") + (settings.bgOn ? "背景图 ✓ ▾" : "背景图 ▾");
 };
-$("#bg-pick").onclick = () => $("#bg-file").click();
+$("#bg-pick").onclick = () => pickFile("#bg-file");
 $("#bg-file").onchange = e => { const f = e.target.files && e.target.files[0]; if(f) pickBgFile(f); e.target.value = ""; };
 $("#bg-clear").onclick = clearBg;
 $$(".bg-eff").forEach(b => b.onclick = () => {
@@ -2011,7 +2142,7 @@ $("#export").onclick = () => {
   a.download = "shunran-annotations.json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-$("#import").onclick = () => $("#json-file").click();
+$("#import").onclick = () => pickFile("#json-file");
 $("#json-file").onchange = e => {
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader();
@@ -2124,7 +2255,7 @@ async function importLibraryBackup(file){
   banner(`已导入 <b>${library.tracks.length}</b> 首曲目（${esc(bgState)}）。${media.length ? `请重新选择这些音视频文件以恢复播放：${esc(media.join("、"))}` : "本次备份没有音视频文件名。"}`);
 }
 $("#export-library").onclick = () => { exportLibraryBackup().catch(e => banner("导出失败：" + esc(e.message), "err")); };
-$("#import-library").onclick = () => $("#library-file").click();
+$("#import-library").onclick = () => pickFile("#library-file");
 $("#library-file").onchange = e => {
   const f = e.target.files[0]; if(!f) return;
   importLibraryBackup(f).catch(err => banner("导入失败：" + esc(err.message), "err"));
@@ -2168,7 +2299,7 @@ document.addEventListener("keydown", e => {
   else if(k === "=" || k === "+") setVolume(settings.volume + 0.05);
 });
 /* ---------- v2.0 曲目库交互 ---------- */
-$("#add-tracks").onclick = () => $("#audio-file").click();
+$("#add-tracks").onclick = () => pickFile("#audio-file");
 $("#tracklist").addEventListener("click", e => {
   if(e.target.closest("#track-toggle")){ toggleTrackPop(); return; }
   const del = e.target.closest("[data-del]");
@@ -2237,6 +2368,7 @@ video.addEventListener("ended", () => { $("#play").textContent = "▶ 播放"; }
 /* ---------- 主循环 ---------- */
 let rafLast = performance.now();
 let __lastPlaying = null;   // 媒体会话状态镜像：必须显式声明，严格模式下不能靠 typeof 隐式创建
+let __lastMobilePush = 0;   // 原生前台服务进度限流（5 秒一次，别把桥打爆）
 function frame(now){
   T.tick(now); rafLast = now;
   const t = T.currentTime;
@@ -2263,6 +2395,10 @@ function frame(now){
   if(document.activeElement !== $("#seek")) $("#seek").value = t;
   $("#play").textContent = T.playing ? "⏸ 暂停" : "▶ 播放";
   if(__lastPlaying !== T.playing){ __lastPlaying = T.playing; syncMediaSession(); }
+  if(T.playing && now - __lastMobilePush > 5000){
+    __lastMobilePush = now;
+    try{ if(window.__mobile && typeof window.__mobile.mediaPosition === "function") window.__mobile.mediaPosition(t); }catch(e){}
+  }
   requestAnimationFrame(frame);
 }
 
@@ -2315,6 +2451,7 @@ if(bootStoreEmpty){
   }catch(e){}
 }
 /* badge 由 applySettings 统一管；音频接回是异步的，不在这里覆盖 */
+requestPersistentStorage();   /* 移动端尽量申请持久化存储；不支持/被拒时静默继续 */
 requestAnimationFrame(frame);
 })();
 </script>

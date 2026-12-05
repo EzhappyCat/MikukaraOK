@@ -1,6 +1,6 @@
 {
   "name": "mikukaraok",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "MikukaraOK - offline Japanese karaoke practice tool with furigana, line looping and LRCLIB search",
   "main": "src/main.js",
   "author": "Ezneko",
