@@ -2,13 +2,13 @@
 
 离线优先的桌面跟唱练习工具：假名注音、逐句循环、慢速播放、本地音视频、LRCLIB 歌词搜索。网页与 Electron 共用同一份单文件前端源码。
 
-> 仓库状态：**建仓与净化阶段（A1–A3 完成）**。源码基线来自 `MikuKara-v5/run-fixed28`，内置示例曲已移除，门禁实测 235 passed / 0 failed。首次提交与上架将在后续步骤完成；本仓库尚未发布 release。
+> 仓库状态：**基线已纳管（A1–A4 完成），当前版本 2.2.0**。源码基线来自 `MikuKara-v5/run-fixed28`，内置示例曲已移除；`good-2.1.0-baseline` 标签标记用户确认的接手基线。门禁实测 278 passed / 0 failed。尚未 push / 发布 release。
 
 ## 快速开始
 
 ```bash
 npm install          # electron / electron-builder / @electron/asar
-npx electron .       # 直接跑 src/ 里的页面（需先 cd src 或用构建脚本）
+npm start            # 直接跑 src/ 里的页面
 ```
 
 从源码构建（只依赖 `src/` 这一份源码）：
@@ -34,6 +34,17 @@ node tools/verify.js                 # 质量门禁
 ## 隐私与数据
 
 歌词搜索只向 LRCLIB 发送搜索词；音视频与所有个人修改保存在本机 Electron userData（localStorage / IndexedDB）。源码仓库不包含用户曲库，任何构建都不会读写它。
+
+### 全库备份与恢复
+
+设置面板的「备份」一行提供 **导出全库备份 / 导入全库备份**：
+
+- 导出的 JSON 含曲目、歌词（含逐字时间）、读音/译文修正、句级时间微调、全局设置与背景图。
+- **不含音视频本体**（体积太大），只记录文件名；恢复后重新选择同名文件即可自动接回歌词与修正。
+- 导入会先二次确认并整库覆盖，当前曲库不可恢复；版本不兼容或格式错误会明确报错，不会写坏现有存档。
+- 导入完成后仍走原有 `save()` 落盘逻辑，写盘失败会照常弹出醒目横幅。
+
+旧的「导出我的注音 / 微调」仍只导出当前曲目的修正，两条路径互不影响。
 
 详细功能说明见 [docs/README-legacy.md](docs/README-legacy.md)，设计与决策见 [docs/DESIGN.md](docs/DESIGN.md) / [docs/DESIGN-10-v2.md](docs/DESIGN-10-v2.md)，上架计划见 [docs/PUBLISH-PLAN.md](docs/PUBLISH-PLAN.md)。
 

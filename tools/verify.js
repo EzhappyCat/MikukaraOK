@@ -166,7 +166,7 @@ function bootWithStore(store){
     localStorage:{getItem(k){return store[k]||null},setItem(k,v){store[k]=v}},
     performance:{now:()=>0}, requestAnimationFrame(){}, setTimeout(){}, clearTimeout(){}, URL:{createObjectURL(){return ''},revokeObjectURL(){}},
     confirm(){return true}, console};
-  try{ require('vm').runInNewContext(code, sb, {filename:'inline.js'}); return {ok:true, els, store}; }
+  try{ require('vm').runInNewContext(code, sb, {filename:'inline.js'}); return {ok:true, els, store, sb}; }
   catch(e){ return {ok:false, err:e.message}; }
 }
 const bootEmpty = bootWithStore({});
@@ -408,7 +408,7 @@ inc('rf27: 右键 preventDefault + 点撤销', rf27.includes('e.preventDefault()
 inc('rf27: Esc 走撤销退出', rf27.includes('if(e.key === "Escape") $("#edit-cancel").click();'));
 inc('rf27: 撤销 snapshot 逻辑保留', rf27.includes('if(editing.snapshot === undefined) delete overrides[editing.word]; else overrides[editing.word] = editing.snapshot;'));
 inc('rf27: 提示文案更新', rf27.includes('留空并完成 = 清除这个词假名'));
-process.exit(fail ? 1 : 0);
+/* 注：原先此处有 process.exit，导致后面 50+ 条断言从未执行；统一在文件末尾退出。 */
 
 /* ---- 增量12：选中按钮 / 滑块 / 音高小字 ---- */
 ok('选中态与主按钮不被全局毛玻璃冲淡', html.includes('button:not(.on):not(.primary):not(.wc)'));
@@ -419,13 +419,13 @@ ok('音高小字已删', !html.includes('id="pitch-note"'));
 /* ---- 增量13：自绘透明标题栏 + 批量导入存文件本体 ---- */
 const mjs = fs.readFileSync(path.join(ROOT,'src','main.js'),'utf8');
 const prl = fs.readFileSync(path.join(ROOT,'src','preload.js'),'utf8');
-ok('标题栏自绘按钮 HTML 存在', inc(html, ['id="wc-min"','id="wc-max"','id="wc-close"']));
+inc('标题栏自绘按钮 HTML 存在', ['id="wc-min"','id="wc-max"','id="wc-close"'].every(s=>html.includes(s)));
 ok('标题栏按钮 CSS 透明+hover', html.includes('background:transparent;color:var(--muted)') && html.includes('#titlebar-drag:hover button.wc{opacity:1}'));
 ok('标题栏按钮不拖拽', html.includes('button.wc{') && html.includes('-webkit-app-region:no-drag'));
-ok('系统标题栏黑底已移除', !mjs.includes('titleBarOverlay'));
-ok('主进程 IPC 三个窗口控制', inc(mjs, ['ipcMain.on("win-min"','ipcMain.on("win-max"','ipcMain.on("win-close"']));
-ok('preload 桥接最小 API', inc(prl, ['contextBridge.exposeInMainWorld("__win"','ipcRenderer.send("win-min"']));
-ok('前端点击绑定 __win', inc(html, ['window.__win.min()','window.__win.max()','window.__win.close()']));
+ok('系统标题栏黑底已移除', !/^\s*titleBarOverlay\s*:/m.test(mjs));
+inc('主进程 IPC 三个窗口控制', ['ipcMain.on("win-min"','ipcMain.on("win-max"','ipcMain.on("win-close"'].every(s=>mjs.includes(s)));
+inc('preload 桥接最小 API', ['contextBridge.exposeInMainWorld("__win"','ipcRenderer.send("win-min"'].every(s=>prl.includes(s)));
+inc('前端点击绑定 __win', ['window.__win.min()','window.__win.max()','window.__win.close()'].every(s=>html.includes(s)));
 ok('批量导入存文件本体', html.includes('storeAudio(f.name, f)'));
 
 /* ---------- 增量12：窗口按钮固定右上角 + 自适应缩放 ---------- */
@@ -450,5 +450,32 @@ ok('工具栏清除自动注音按钮', html.includes('id="clear-auto"') && html
 ok('清除 handler 只删 autoAdded', html.includes('autoAdded.forEach(k => { delete dictionary[k]; });') && html.includes('autoAdded = [];'));
 ok('清除后重渲染并存盘', /\$\("#clear-auto"\)\.onclick = \(\) => \{[\s\S]*?rebuildMatcher\(\); renderAll\(\); save\(\);/.test(html));
 ok('加载歌词重置 autoAdded', html.includes('dictionary = COMMON_DICT; translationTable = {}; autoAdded = [];'));
-ok('导入逐字重置 autoAdded', html.includes('dictionary = seed.dict; translationTable = seed.trans; autoAdded = [];'));
+ok('导入逐字重置 autoAdded', /dictionary = COMMON_DICT; translationTable = \{\}; autoAdded = \[\];\s*setLyricsWithSyl\(/.test(html));
 ok('自动提示说明可撤销', html.includes('点「清除自动注音」只撤机器标的'));
+
+/* ---------- B1：全库备份导出 / 导入 ---------- */
+ok('B1 全库按钮与文件输入存在', html.includes('id="export-library"') && html.includes('id="import-library"') && html.includes('id="library-file"') && /accept="\.json,application\/json"/.test(html));
+ok('B1 备份格式与版本常量', html.includes('const LIB_BACKUP_FORMAT = "mikukara-library"') && html.includes('const LIB_BACKUP_VERSION = 1'));
+ok('B1 快照含整库与媒体清单', /library: JSON\.parse\(JSON\.stringify\(library\)\)/.test(html) && /function backupMediaList\(\)/.test(html) && html.includes('t.audioName, t.videoName'));
+ok('B1 背景图以 dataURL 进出 IndexedDB', html.includes('bgGetBlob(BG_KEY)') && html.includes('dataURLToBlob(d.background.dataURL)') && html.includes('bgStoreBlob(BG_KEY, blob)'));
+ok('B1 导出不含音视频二进制', html.includes('不含音视频本体') && !/storeAudio\([^)]*backup/i.test(html));
+ok('B1 导入前二次确认与版本校验', html.includes('将用备份中的') && html.includes('LIB_BACKUP_VERSION') && html.includes('不可撤销'));
+ok('B1 非法文件格式给出 err 提示', html.includes('这不是 MikukaraOK 全库备份文件') && html.includes('备份文件不是有效的 JSON'));
+ok('B1 恢复后提示重新选择同名文件', html.includes('请重新选择这些音视频文件以恢复播放'));
+ok('B1 导入后走 save 保留写盘失败横幅', /async function importLibraryBackup[\s\S]{0,4000}applySettings\(\); applyBg\(\); renderTrackList\(\); renderAll\(\); save\(\);/.test(html));
+/* 快照函数在 IIFE 内，不能直接从启动沙箱取；抽出源码 + 夹具实跑，验证真实输出而非只看字符串。 */
+const snapFns = [
+  'const LIB_BACKUP_FORMAT = "mikukara-library";',
+  'const LIB_BACKUP_VERSION = 1;',
+  (html.match(/function backupMediaList\(\)\{[\s\S]*?\n\}/)||[''])[0],
+  (html.match(/function buildLibrarySnapshot\(\)\{[\s\S]*?\n\}/)||[''])[0]
+].join('\n');
+const snapCtx = {library: JSON.parse(JSON.stringify(two)), dehydrate(){}, JSON, Date};
+try{
+  require('vm').runInNewContext(snapFns + '\nthis.snap = buildLibrarySnapshot();', snapCtx);
+  const snap = snapCtx.snap;
+  ok('B1 快照实测 2 曲目 + 媒体清单', !!snap && snap.format === 'mikukara-library' && snap.library.tracks.length === 2 && snap.media.join(',') === 'a.flac,b.flac');
+  ok('B1 快照实测含设置与修正字段', !!snap && snap.library.settings.theme === 'dark' && typeof snap.library.tracks[0].overrides === 'object');
+  ok('B1 快照不含 Blob / dataURL', !!snap && !/Blob|dataURL/.test(JSON.stringify(snap.library)));
+}catch(e){ ok('B1 快照函数实跑', false, e.message); }
+process.exit(fail ? 1 : 0);

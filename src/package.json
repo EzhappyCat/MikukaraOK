@@ -1,6 +1,6 @@
 {
   "name": "mikukara",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "MikuKara - Japanese karaoke practice tool (Local-first, single-page)",
   "main": "main.js",
   "author": "MikuKara",

@@ -268,6 +268,12 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
         <button class="mini bg-eff" data-e="glass-all" title="所有面板、按钮、输入框都加毛玻璃">全局毛玻璃</button>
       </div>
     </div>
+    <div class="row">
+      <span class="lbl">备份</span>
+      <button id="export-library" title="导出整库：曲目、歌词、读音/译文修正、时间微调、设置与背景图">导出全库备份</button>
+      <button id="import-library" title="用全库备份覆盖当前曲库（不可撤销）">导入全库备份</button>
+      <span class="sub">备份不含音视频本体，恢复后请重新选同名文件</span>
+    </div>
   </section>
 
   <section class="panel video-panel" id="video-panel">
@@ -331,6 +337,7 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
 <input type="file" id="lrc-file" accept=".lrc,.txt" hidden>
 <input type="file" id="syl-file" accept=".lrc,.qrc,.yrc,.ttml,.krc,.xml,.json,.txt" hidden>
 <input type="file" id="json-file" accept=".json" hidden>
+<input type="file" id="library-file" accept=".json,application/json" hidden>
 <input type="file" id="bg-file" accept="image/*" hidden>
 <audio id="audio" preload="metadata"></audio>
 
@@ -918,6 +925,8 @@ function importSyllableFile(file){
       banner("没识别到真逐字数据。支持：增强LRC（行内 <mm:ss.xx>）、QRC、YRC、TTML、带 syl 的 JSON。加密的 KRC 请先转成明文。", "err");
       return;
     }
+    /* 与 setLyrics 对称：换歌词就换词典，绝不沿用上一首的读音修正与自动注音记录 */
+    dictionary = COMMON_DICT; translationTable = {}; autoAdded = [];
     setLyricsWithSyl(parsed.lines, duration, guessFromFile(file.name).title, "");
     banner(`已导入 <b>${parsed.kind}</b>：${parsed.lines.length} 行，其中 ${parsed.lines.filter(l=>l.syl).length} 行有字级时间。播放时会逐字填充。`);
   };
@@ -1874,6 +1883,109 @@ $("#json-file").onchange = e => {
   };
   r.readAsText(f, "utf-8");
 };
+/* ---------- 全库备份：曲目 + 修正 + 译文 + 时间微调 + 设置 + 背景图 ----------
+   音视频本体不进 JSON（动辄几百 MB），只记录文件名；恢复后按同名文件自动接回歌词与修正。 */
+const LIB_BACKUP_FORMAT = "mikukara-library";
+const LIB_BACKUP_VERSION = 1;
+function backupMediaList(){
+  const names = [];
+  for(const t of library.tracks){
+    for(const n of [t.audioName, t.videoName]) if(n && names.indexOf(n) < 0) names.push(n);
+  }
+  return names;
+}
+function buildLibrarySnapshot(){
+  dehydrate();
+  return {
+    format: LIB_BACKUP_FORMAT, version: LIB_BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    note: "全库备份：含歌词、读音/译文修正、时间微调、设置和背景图；不含音视频本体，恢复后请重新选择同名文件。",
+    media: backupMediaList(),
+    library: JSON.parse(JSON.stringify(library))
+  };
+}
+function blobToDataURL(blob){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error || new Error("背景图读取失败"));
+    r.readAsDataURL(blob);
+  });
+}
+function dataURLToBlob(u){
+  const m = String(u).match(/^data:([^;,]*)(;base64)?,([\s\S]*)$/);
+  if(!m) throw new Error("背景图数据格式错误");
+  const bin = atob(m[3]);
+  const arr = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], {type: m[1] || "image/png"});
+}
+async function exportLibraryBackup(){
+  const data = buildLibrarySnapshot();
+  try{
+    const blob = await bgGetBlob(BG_KEY);
+    data.background = blob ? {type: blob.type || "image/png", dataURL: await blobToDataURL(blob)} : null;
+  }catch(e){ data.background = null; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:"application/json"}));
+  a.download = "mikukara-library-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  banner(`已导出全库备份：${library.tracks.length} 首曲目${data.background ? "，含背景图" : ""}。音视频本体不在备份里，恢复后请重新选择同名文件。`);
+}
+async function importLibraryBackup(file){
+  if(!file) return;
+  let d = null;
+  try{ d = JSON.parse(await file.text()); }
+  catch(e){ banner("备份文件不是有效的 JSON：" + esc(e.message), "err"); return; }
+  if(!d || d.format !== LIB_BACKUP_FORMAT || !d.library || !Array.isArray(d.library.tracks)){
+    banner("这不是 MikukaraOK 全库备份文件（缺少 format / library.tracks）。", "err"); return;
+  }
+  if(Number(d.version) > LIB_BACKUP_VERSION){
+    banner(`备份版本 ${d.version} 高于当前程序支持的 ${LIB_BACKUP_VERSION}，请先升级程序。`, "err"); return;
+  }
+  const incoming = d.library;
+  if(!confirm(`将用备份中的 ${incoming.tracks.length} 首曲目覆盖当前 ${library.tracks.length} 首（含歌词、修正、译文、设置和背景图）。当前曲库会被替换，此操作不可撤销。继续？`)) return;
+  let bgState = "无背景图";
+  try{
+    if(d.background && d.background.dataURL){
+      const blob = dataURLToBlob(d.background.dataURL);
+      const saved = await bgStoreBlob(BG_KEY, blob);
+      if(saved){
+        if(bgURL) URL.revokeObjectURL(bgURL);
+        bgURL = URL.createObjectURL(blob);
+        bgState = "含背景图";
+      } else bgState = "背景图写入失败（本机存储可能已满）";
+    } else {
+      await bgDeleteBlob(BG_KEY);
+      if(bgURL) URL.revokeObjectURL(bgURL);
+      bgURL = "";
+    }
+  }catch(e){ bgState = "背景图恢复失败：" + esc(e.message); }
+  library.tracks = incoming.tracks.filter(t => t && typeof t === "object" && t.id != null).map(t => Object.assign({}, t));
+  library.settings = Object.assign({rate:0.75, mode:"ruby", loop:false, globalOffset:0, theme:"dark", volume:0.5, uiZoom:1, videoFirst:false, bgEffect:"glass-all", bgName:"", bgOn:false}, incoming.settings || {});
+  settings = library.settings;
+  library.activeId = incoming.activeId;
+  const target = library.tracks.find(t => t.id === library.activeId) || library.tracks[0] || null;
+  if(target){
+    hydrate(target);
+  } else {
+    activeTrack = null; lines = []; cur = -1; currentLRC = "";
+    $("#lyrics").innerHTML = '<div class="line">曲库还是空的。请导入 .lrc，或用「搜 LRCLIB」找歌词；音视频可在上方选择。</div>';
+    renderTrackList(); save();
+  }
+  applySettings(); applyBg(); renderTrackList(); renderAll(); save();
+  const media = (Array.isArray(d.media) ? d.media : backupMediaList()).filter(n => typeof n === "string" && n);
+  banner(`已导入 <b>${library.tracks.length}</b> 首曲目（${esc(bgState)}）。${media.length ? `请重新选择这些音视频文件以恢复播放：${esc(media.join("、"))}` : "本次备份没有音视频文件名。"}`);
+}
+$("#export-library").onclick = () => { exportLibraryBackup().catch(e => banner("导出失败：" + esc(e.message), "err")); };
+$("#import-library").onclick = () => $("#library-file").click();
+$("#library-file").onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  importLibraryBackup(f).catch(err => banner("导入失败：" + esc(err.message), "err"));
+  e.target.value = "";
+};
+
 $("#clear-auto").onclick = () => {
   if(!autoAdded.length){ banner("当前曲目没有自动注音加入的假名，无需清除。"); return; }
   const n = autoAdded.length;
