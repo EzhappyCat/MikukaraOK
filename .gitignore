@@ -17,3 +17,6 @@ local-only/*
 .DS_Store
 Thumbs.db
 *.bak-*
+
+# 本地 npm 安装产物（resolved URL 指向本机镜像源，不进公开仓库）
+package-lock.json

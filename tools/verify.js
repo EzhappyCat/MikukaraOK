@@ -396,8 +396,6 @@ ok('点当前曲目视频失败也落 demo', html.includes('let videoFailed = fa
 ok('歌词按文件名接回文案存在', (html.split('歌词和时间修正会按文件名自动接回').length - 1) >= 3);
 ok('提示用 warn 而非 err', (html.split('自动接回。`, "warn")').length - 1) >= 3);
 
-console.log(`\n结果: ${pass} passed, ${fail} failed`);
-
 /* ===== run-fixed28 增量：假名删除真隐藏 + 右键/Esc 撤销 ===== */
 const rf27 = fs.readFileSync(path.join(ROOT,'src','index.html'), 'utf8');
 function inc(name, cond) { ok(name, cond); }
@@ -579,4 +577,7 @@ try{
     })().catch(e => { ok('B3 移动端探针执行', false, e.message); });
   }
 }catch(e){ ok('B3 Worker / 桥接探针执行', false, e.message); }
-b3Pending.then(() => process.exit(fail ? 1 : 0));
+b3Pending.then(() => {
+  console.log(`\n结果: ${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+});
