@@ -7,7 +7,8 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const LOCAL_ONLY = path.join(ROOT, 'local-only');
-const OUT = path.join(ROOT, '.build');
+// BUILD_TAG：给输出目录加后缀，便于在被占用的旧目录旁干净重建（如 .build/public-fix1）。
+const OUT = path.join(ROOT, '.build' + (process.env.BUILD_TAG ? '-' + process.env.BUILD_TAG : ''));
 
 function stage(mode) {
   const target = path.join(OUT, mode, 'app');
