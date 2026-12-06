@@ -16,6 +16,8 @@
     "files": [
       "index.html",
       "main.js",
+      "preload.js",
+      "reading-dict.js",
       "package.json"
     ],
     "directories": {
