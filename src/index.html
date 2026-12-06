@@ -68,14 +68,9 @@ html.bg-no-frost[data-bg="frost"] .panel,html.bg-no-frost[data-bg="frost"] .tran
   input[type=range]{height:44px}
   .track-item{padding:10px 12px}
 }
-/* 平板横屏两栏：曲库/设置/播控通栏，视频与歌词并排；
-   手机竖屏仍是原来的单列长条，不受影响。 */
-@media(min-width:820px) and (orientation:landscape){
-  .app{display:grid;grid-template-columns:minmax(320px,5fr) minmax(360px,6fr);align-items:start}
-  #library-panel,#settings-panel,#transport{grid-column:1/-1}
-  #video-panel{grid-column:1}
-  #lyrics{grid-column:2;min-height:420px}   /* 限高滚动沿用 .lyrics 的 max-height:46vh，歌词再多也只在框内滚 */
-}
+/* 统一单列通栏：设置 / 视频 / 歌词 / 播控自上而下，宽度一致、整页自然滚动。
+   旧的横屏两栏（视频左、歌词右）会让歌词框缩成半宽、且加载视频后看起来被锁成左右分栏，已移除。
+   这里刻意不写分栏媒体查询，保持音频/视频两种模式布局一致。 */
 /* Win10 风格自绘标题栏：顶部 32px 交给系统画 — □ X，这块留给拖动窗口 */
 html.electron .app{padding-top:44px}
 /* 自绘标题栏：脱离居中的 .app，fixed 贴整个窗口顶端右侧；不随 zoom 缩放 */

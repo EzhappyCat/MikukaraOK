@@ -518,8 +518,8 @@ const bootCmp = bootWithStore({'miku-karaoke.library.v1':JSON.stringify(cmpStore
 ok('B2 比对标记随存档恢复并渲染标红', bootCmp.ok && /class="line diff/.test(bootCmp.els['#lyrics'].innerHTML) && /基准行/.test(bootCmp.els['#lyrics'].innerHTML), bootCmp.err);
 /* ---------- B3：移动端适配（触控 / SAF / 前台服务 / 持久化 / Worker） ---------- */
 ok('B3 触屏目标 ≥44px 且不影响桌面', /@media\(pointer:coarse\)/.test(html) && /button,select,input\[type=text\],\.pick-item,\.track-item\{min-height:44px\}/.test(html));
-ok('B3 平板横屏两栏、手机竖屏单列', /@media\(min-width:820px\) and \(orientation:landscape\)/.test(html) && /#video-panel\{grid-column:1\}/.test(html) && /#lyrics\{grid-column:2/.test(html));
-ok('横屏歌词框仍限高内部滚动（不因两栏布局全文平铺）', /#lyrics\{grid-column:2;min-height:420px\}/.test(html) && !/#lyrics\{[^}]*max-height:none/.test(html) && /\.lyrics\{[^}]*max-height:46vh/.test(html));
+ok('统一单列通栏：无横屏两栏分栏规则', !/@media\(min-width:820px\) and \(orientation:landscape\)/.test(html) && !/#video-panel\{grid-column:1\}/.test(html) && !/#lyrics\{grid-column:2/.test(html));
+ok('歌词框限高内部滚动（不全文平铺）', /\.lyrics\{[^}]*max-height:46vh/.test(html) && !/\.lyrics\{[^}]*max-height:none/.test(html));
 ok('歌词行文字居中（不贴左、右侧不留大片空白）', /\.line\{[^}]*text-align:center/.test(html));
 ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 7);
 ok('B3 已无直接 input.click 的文件按钮', !/\$\("#(?:audio|lrc|syl|json|library|bg)-file"\)\.click\(\)/.test(html));
