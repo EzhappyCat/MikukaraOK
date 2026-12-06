@@ -24,7 +24,7 @@ app.setPath("userData", path.join(app.getPath("appData"), "JUta-karaoke"));
 let win = null;
 
 /* 单实例锁：绝不允许多开。多进程同时读写同一个 userData 会让 localStorage
-   的 leveldb 被锁死、写入全部失败 —— 这正是"存了却重启回到空库"的根因。 */
+   的 leveldb 被锁死、写入全部失败，导致已保存的数据无法恢复。 */
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
