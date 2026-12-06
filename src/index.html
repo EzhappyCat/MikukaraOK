@@ -74,7 +74,7 @@ html.bg-no-frost[data-bg="frost"] .panel,html.bg-no-frost[data-bg="frost"] .tran
   .app{display:grid;grid-template-columns:minmax(320px,5fr) minmax(360px,6fr);align-items:start}
   #library-panel,#settings-panel,#transport{grid-column:1/-1}
   #video-panel{grid-column:1}
-  #lyrics{grid-column:2;max-height:none;min-height:420px}
+  #lyrics{grid-column:2;min-height:420px}   /* 限高滚动沿用 .lyrics 的 max-height:46vh，歌词再多也只在框内滚 */
 }
 /* Win10 风格自绘标题栏：顶部 32px 交给系统画 — □ X，这块留给拖动窗口 */
 html.electron .app{padding-top:44px}
