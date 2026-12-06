@@ -1,8 +1,8 @@
-# MikukaraOK — 日语跟唱练习器
+# MikukaraOK — 初音未来卡拉OK练习器
+
+> 作者是初音未来粉丝，所以特别做的这个初音未来卡拉OK软件。
 
 离线优先的桌面跟唱练习工具：假名注音、逐句循环、慢速播放、本地音视频、LRCLIB 歌词搜索。网页与 Electron 共用同一份单文件前端源码。
-
-> 仓库状态：**基线已纳管（A1–A4 完成），当前版本 2.4.0**。源码基线来自 `MikuKara-v5/run-fixed28`，内置示例曲已移除；`good-2.1.0-baseline` 标签标记用户确认的接手基线。门禁实测 308 passed / 0 failed。尚未 push / 发布 release。
 
 ## 快速开始
 
@@ -16,7 +16,7 @@ npm start            # 直接跑 src/ 里的页面
 ```bash
 node tools/build-local.js            # 本地版：注入 local-only/ 素材，产物名 MikuKara
 node tools/build-public.js           # 发布版：不读 local-only/，产物名 MikukaraOK
-node tools/verify.js                 # 质量门禁
+node tools/verify.js                 # 质量检查
 ```
 
 两个构建都输出到 `.build/<local|public>/dist/win-unpacked/`；`--asar-only` 只生成 `app.asar`，`--shell=<目录>` 可复用已有 Electron 外壳目录加快构建。
@@ -27,8 +27,8 @@ node tools/verify.js                 # 质量门禁
 |---|---|
 | `src/` | **唯一源码**：index.html / main.js / preload.js / package.json / reading-dict.js |
 | `local-only/` | 本机自用素材，gitignore，不进发布构建 |
-| `tools/` | 双构建脚本与质量门禁 |
-| `docs/` | 设计、任务、上架计划与历史文档 |
+| `tools/` | 双构建脚本与质量检查 |
+| `docs/` | 功能说明与移动端接入文档 |
 | `.build/` | 构建产物，gitignore |
 
 ## 隐私与数据
@@ -57,9 +57,9 @@ node tools/verify.js                 # 质量门禁
 
 ### 移动端（Android / WebView）
 
-桌面 Electron 行为不变；前端已备好触屏 44px 触控目标、平板横屏两栏、SAF 文件选择桥、持久存储申请、Worker 后台注音与原生锁屏控制回传。**仓库暂不含 Android 工程 / APK**，宿主接口契约与接入步骤见 [docs/MOBILE-INTEGRATION.md](docs/MOBILE-INTEGRATION.md)。
+桌面 Electron 行为不变；前端已备好触屏 44px 触控目标、平板横屏两栏、SAF 文件选择桥、持久存储申请、Worker 后台注音与原生锁屏控制回传。宿主接口契约与接入步骤见 [docs/MOBILE-INTEGRATION.md](docs/MOBILE-INTEGRATION.md)。
 
-详细功能说明见 [docs/README-legacy.md](docs/README-legacy.md)，设计与决策见 [docs/DESIGN.md](docs/DESIGN.md) / [docs/DESIGN-10-v2.md](docs/DESIGN-10-v2.md)，上架计划见 [docs/PUBLISH-PLAN.md](docs/PUBLISH-PLAN.md)。
+完整功能说明（中/英/日/韩）见 [docs/README-legacy.md](docs/README-legacy.md)。
 
 ## 许可证
 
