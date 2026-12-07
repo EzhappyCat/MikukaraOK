@@ -700,7 +700,7 @@ function attachVideo(file){
     library.tracks.push(nt);
     currentVideoName = file.name;
     clearNoSourceHint(); hydrate(nt);
-    banner(`已为「${esc(g.title || file.name)}」新建曲目，暂无歌词。点「搜 LRCLIB」或导入 .lrc。`);
+    banner(`已为「${esc(g.title || file.name)}」新建曲目，暂无歌词。点「搜 LRCLIB 歌词」或导入本地歌词。`);
     return;
   }
   /* hit === wasActive：同一曲目换视频，更新元数据 */
@@ -1451,7 +1451,7 @@ function load(){
     }catch(e){}
   }
   /* 内置示例曲已移除：旧 v1.1 单曲存档不再自动生成示例曲目。
-     当前存档为空时保持空库，让用户用「导入 .lrc」或「搜 LRCLIB」建立曲目。 */
+     当前存档为空时保持空库，让用户用「导入本地歌词」或「搜 LRCLIB 歌词」建立曲目。 */
   library.tracks = [];
   library.activeId = null;
   settings = library.settings;
@@ -1498,7 +1498,7 @@ function hydrate(t){
     /* 新曲目没有歌词时，标题/歌手也要按曲目本身重置，绝不沿用上一首 */
     currentTitle = t.title || "（未命名）"; currentArtist = t.artist || "";
     $("#title").textContent = currentTitle; $("#artist").textContent = currentArtist;
-    $("#lyrics").innerHTML = '<div class="line">此曲目暂无歌词。请导入 .lrc 或搜 LRCLIB。</div>';
+    $("#lyrics").innerHTML = '<div class="line">此曲目暂无歌词。请导入本地歌词，或搜 LRCLIB 歌词。</div>';
   }
   currentAudioName = t.audioName || "";
   currentVideoName = t.videoName || "";
@@ -1555,7 +1555,7 @@ function renderTrackItems(){
   const list = library.tracks.filter(t => !q ||
     (t.title || "").toLowerCase().includes(q) || (t.audioName || "").toLowerCase().includes(q));
   if(!list.length){
-    items.innerHTML = `<span class="track-empty">${library.tracks.length ? "没有匹配的曲目" : "还没有曲目，请导入音频或用「搜 LRCLIB」建库"}</span>`;
+    items.innerHTML = `<span class="track-empty">${library.tracks.length ? "没有匹配的曲目" : "还没有曲目，请导入音频或用「搜 LRCLIB 歌词」建库"}</span>`;
     return;
   }
   items.innerHTML = list.map(t =>
@@ -1730,7 +1730,7 @@ function attachAudio(file){
     library.tracks.push(nt);
     currentAudioName = file.name;
     hydrate(nt);
-    banner(`已为「${esc(g.title || file.name)}」新建曲目，暂无歌词。点「搜 LRCLIB」或导入 .lrc。`);
+    banner(`已为「${esc(g.title || file.name)}」新建曲目，暂无歌词。点「搜 LRCLIB 歌词」或导入本地歌词。`);
     return;
   }
   /* hit === wasActive：同一曲目重新选音频，更新元数据 */
@@ -1876,7 +1876,7 @@ async function searchLRCLIB(){
   }catch(e){
     /* 搜索失败只提示，绝不动当前歌词框：用户可能在切歌/重试，
        清空会让"界面没歌词但存档有"造成歌词凭空消失的错觉。 */
-    banner("在线歌词失败：" + esc(e.message) + "。当前歌词保持不变，可导入 .lrc 或稍后重试。", "warn");
+    banner("在线歌词失败：" + esc(e.message) + "。当前歌词保持不变，可导入本地歌词或稍后重试。", "warn");
   }
 }
 /* 说明：搜索失败不再清空歌词。若确实要清空当前歌词，请用独立的"清空歌词"操作。 */
@@ -1911,7 +1911,7 @@ async function compareWithCandidate(id){
     const d = await res.json();
     const raw = d.syncedLyrics || d.plainLyrics;
     if(!raw){ banner("这条结果没有可用歌词文本，换一条再试。当前歌词保持不变。", "err"); return; }
-    if(!lines.length){ banner("当前曲目还没有歌词，先导入 .lrc 或搜 LRCLIB 载入再比对。", "err"); return; }
+    if(!lines.length){ banner("当前曲目还没有歌词，先导入本地歌词或搜 LRCLIB 歌词载入再比对。", "err"); return; }
     const ref = parseRefLyrics(raw, d.duration || duration);
     const r = buildCompareMap(lines, ref);
     compareMap = r.map; renderAll(); save();
@@ -1954,12 +1954,12 @@ async function chooseCandidate(id, raw){
     /* 只用带时间戳的同步歌词；纯文本无法驱动逐句高亮，明确告知而非静默失败 */
     const text = d.syncedLyrics;
     if(!text){
-      banner("这条 LRCLIB 结果只有纯文本歌词、没有时间轴，无法用于逐句跟唱。<b>当前歌词保持不变</b>；请换一条带「同步」标记的，或导入 .lrc。", "err");
+      banner("这条 LRCLIB 结果只有纯文本歌词、没有时间轴，无法用于逐句跟唱。<b>当前歌词保持不变</b>；请换一条带「同步」标记的，或导入本地歌词。", "err");
       return;
     }
     const parsed = parseLRC(text, d.duration || 161);
     if(!parsed.length){
-      banner("这条歌词的时间戳格式无法解析，<b>当前歌词保持不变</b>。请换一条或导入 .lrc。", "err");
+      banner("这条歌词的时间戳格式无法解析，<b>当前歌词保持不变</b>。请换一条或导入本地歌词。", "err");
       return;
     }
     /* 成功路径：先把歌词装进去，再改曲目元数据，保证界面与存档一致 */
@@ -1968,7 +1968,7 @@ async function chooseCandidate(id, raw){
     dictionary = COMMON_DICT; translationTable = {}; autoAdded = []; rebuildMatcher(); renderAll(); save();
     banner(`已给曲目「${esc(d.trackName)}」加载歌词 / ${esc(d.artistName)}。<b>在线歌词不含假名注音</b>：已用通用底表打底，标错或标不出的词请点词改（当て字词典必错）。`);
   }catch(e){
-    banner("加载歌词失败：" + esc(e.message) + "。<b>当前歌词保持不变</b>，可稍后重试或导入 .lrc。", "err");
+    banner("加载歌词失败：" + esc(e.message) + "。<b>当前歌词保持不变</b>，可稍后重试或导入本地歌词。", "err");
   }
 }
 
@@ -2311,7 +2311,7 @@ async function importLibraryBackup(file){
     hydrate(target);
   } else {
     activeTrack = null; lines = []; cur = -1; currentLRC = ""; compareMap = {};
-    $("#lyrics").innerHTML = '<div class="line">曲库还是空的。请导入 .lrc，或用「搜 LRCLIB」找歌词；音视频可在上方选择。</div>';
+    $("#lyrics").innerHTML = '<div class="line">曲库还是空的。请导入本地歌词，或用「搜 LRCLIB 歌词」找歌词；音视频可在上方选择。</div>';
     renderTrackList(); save();
   }
   applySettings(); applyBg(); renderTrackList(); renderAll(); save();
@@ -2395,7 +2395,7 @@ document.addEventListener("click", e => {
   if(!e.target.closest("#tracklist")) closeTrackPop();
   if(!e.target.closest("#candidates")) closePick();
 });
-/* 多个音频 → 每个建一个曲目；歌词按文件名自动搜 LRCLIB（需要网络，失败仍建曲目） */
+/* 多个音频 → 每个建一个曲目；歌词按文件名自动搜 LRCLIB 歌词（需要网络，失败仍建曲目） */
 async function addTracksFromFiles(files){
   const arr = Array.prototype.slice.call(files).filter(f => SUPPORTED.test(f.name));
   if(!arr.length){ banner("没有可识别的音频文件（mp3 / flac / m4a / ogg / wav）。", "err"); return; }
@@ -2422,7 +2422,7 @@ async function addTracksFromFiles(files){
   const first = library.tracks.find(x => x.audioName === arr[0].name);
   if(first) hydrate(first);
   renderTrackList(); save();
-  banner(`已建 <b>${n}</b> 个曲目。每个曲目点进去后可「搜 LRCLIB」载入歌词；同名异曲请按歌手 / 时长核对。`);
+  banner(`已建 <b>${n}</b> 个曲目。每个曲目点进去后可「搜 LRCLIB 歌词」载入歌词；同名异曲请按歌手 / 时长核对。`);
 }
 ["dragenter","dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("#app").style.opacity = ".75"; }));
 ["dragleave","drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $("#app").style.opacity = "1"; }));
@@ -2511,7 +2511,7 @@ if(library.tracks.length){
   }, 300);
 } else {
   lines = [];
-  $("#lyrics").innerHTML = '<div class="line">曲库还是空的。请导入 .lrc，或用「搜 LRCLIB」找歌词；音视频可在上方选择。</div>';
+  $("#lyrics").innerHTML = '<div class="line">曲库还是空的。请导入本地歌词，或用「搜 LRCLIB 歌词」找歌词；音视频可在上方选择。</div>';
   renderTrackList();
 }
 

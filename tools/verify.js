@@ -176,7 +176,7 @@ const bootEmpty = bootWithStore({});
 ok('空 localStorage 启动无异常', bootEmpty.ok, bootEmpty.err);
 if(bootEmpty.ok){
   ok('启动后曲目折叠按钮已渲染', /track-toggle/.test(bootEmpty.els['#tracklist'].innerHTML));
-  ok('空库歌词区显示导入提示', /曲库还是空的/.test(bootEmpty.els['#lyrics'].innerHTML) && /导入 \.lrc/.test(bootEmpty.els['#lyrics'].innerHTML));
+  ok('空库歌词区显示导入提示', /曲库还是空的/.test(bootEmpty.els['#lyrics'].innerHTML) && /导入本地歌词/.test(bootEmpty.els['#lyrics'].innerHTML));
   const saved = JSON.parse(bootEmpty.store[STORE_KEY_CHECK()]);
   ok('启动后写入空库（0 曲目）', saved.tracks.length === 0);
 }
