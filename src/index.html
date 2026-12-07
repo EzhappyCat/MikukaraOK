@@ -99,6 +99,8 @@ button:hover,select:hover{border-color:var(--accent)}
 button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button.mini{padding:3px 8px;font-size:12px}
+button.danger{color:#ff9b8a;border-color:rgba(255,120,100,.45)}
+button.danger:hover{border-color:#ff7a64;background:rgba(255,100,80,.12)}
 input[type=text]{min-width:170px;cursor:text}
 input[type=range]{accent-color:var(--accent);vertical-align:middle}
 .file{font-size:12px;color:var(--muted);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -286,9 +288,10 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
     </div>
     <div class="row">
       <span class="lbl">备份</span>
+      <button id="clear-all" class="danger" title="清空本机曲库记录和数据库里的音视频副本，不可撤销。你磁盘上的原始音频 / 视频文件不会被删除，背景图和设置也会保留。">清除所有记录</button>
       <button id="export-library" title="导出整库：曲目、歌词、读音/译文修正、时间微调、设置与背景图">导出全库备份</button>
       <button id="import-library" title="用全库备份覆盖当前曲库（不可撤销）">导入全库备份</button>
-      <span class="sub">备份不含音视频本体，恢复后请重新选同名文件</span>
+      <span class="sub">清除只删本机记录与数据库副本，不删你的原始文件；备份不含音视频本体</span>
     </div>
   </section>
 
@@ -538,6 +541,18 @@ async function deleteStoredBlob(store, name){
     await new Promise((resolve, reject) => {
       const tx = db.transaction(store, "readwrite");
       tx.objectStore(store).delete(name);
+      tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+    });
+    db.close(); return true;
+  }catch(e){ return false; }
+}
+/* 清空整个 store（清除记录用）。不碰 bg store —— 背景图按用户要求保留。 */
+async function clearStore(store){
+  try{
+    const db = await audioDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(store, "readwrite");
+      tx.objectStore(store).clear();
       tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
     });
     db.close(); return true;
@@ -2249,6 +2264,25 @@ async function importLibraryBackup(file){
   const media = (Array.isArray(d.media) ? d.media : backupMediaList()).filter(n => typeof n === "string" && n);
   banner(`已导入 <b>${library.tracks.length}</b> 首曲目（${esc(bgState)}）。${media.length ? `请重新选择这些音视频文件以恢复播放：${esc(media.join("、"))}` : "本次备份没有音视频文件名。"}`);
 }
+/* 清除所有记录：只清本机曲库 + 数据库里的音视频副本，保留设置与背景图。
+   绝不碰用户磁盘上的原始文件 —— 本程序从未存过文件路径，也没有删文件的能力。 */
+async function clearAllRecords(){
+  if(!confirm("确定清除所有记录吗？\n\n将删除：曲库里的全部曲目、歌词、读音/译文修正、时间微调，以及本机数据库里的音视频副本。\n\n不会删除：你磁盘上的原始音频/视频文件、背景图和界面设置。\n\n此操作不可撤销，建议先「导出全库备份」。")) return;
+  if(!confirm("再确认一次：真的要清空全部曲目记录吗？")) return;
+  detachMedia("video"); detachMedia("audio");
+  overrides = {}; transOverrides = {}; timing = {}; autoAdded = []; compareMap = {};
+  dictionary = COMMON_DICT; translationTable = {};
+  lines = []; segCache = []; cur = -1; editing = null;
+  activeTrack = null; currentLRC = ""; currentTitle = ""; currentArtist = "";
+  currentAudioName = ""; currentVideoName = ""; candidates = [];
+  $("#lyrics").innerHTML = "";
+  library.tracks = []; library.activeId = null;
+  clearNoSourceHint();
+  rebuildMatcher(); renderAll(); renderTrackList(); setActive(-1); save();
+  const a = await clearStore(AUDIO_STORE), v = await clearStore(VIDEO_STORE);
+  banner(`已清除全部曲目记录。${a && v ? "数据库副本也已清空。" : "⚠️ 部分数据库副本清理失败，重启后再试一次即可。"}你的原始文件和背景图未受影响。`);
+}
+$("#clear-all").onclick = () => { clearAllRecords().catch(e => banner("清除失败：" + esc(e.message), "err")); };
 $("#export-library").onclick = () => { exportLibraryBackup().catch(e => banner("导出失败：" + esc(e.message), "err")); };
 $("#import-library").onclick = () => pickFile("#library-file");
 $("#library-file").onchange = e => {
