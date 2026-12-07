@@ -527,6 +527,7 @@ ok('清除所有记录按钮存在且带说明文字 + 二次确认', html.inclu
 ok('清除记录只清曲库与音视频 store，保留背景图', /function clearAllRecords/.test(html) && /clearStore\(AUDIO_STORE\), v = await clearStore\(VIDEO_STORE\)/.test(html) && !/clearStore\(BG_STORE\)/.test(html) && /library\.tracks = \[\]; library\.activeId = null/.test(html));
 ok('LRCLIB 搜索结果时长用分秒格式（与播放条一致）', /fmt\(\+d\.duration\)\.slice\(0,5\)/.test(html) && !/\$\{d\.duration\}s/.test(html));
 ok('工具/背景/备份三行默认收进「更多设置」折叠区', html.includes('id="more-head"') && /<div class="more-body" id="more-body" hidden>/.test(html) && /<\/div>\s*<!-- \/more-body -->/.test(html) && /\$\("#more-head"\)\.onclick/.test(html));
+ok('折叠区展开/收起重算自适应（消除右侧滚动条）', (html.match(/\$\("#more-head"\)\.onclick = \(\) => \{[\s\S]{0,300}?scheduleFit\(\);/g)||[]).length === 1 && (html.match(/\$\("#bg-toggle"\)\.onclick = \(\) => \{[\s\S]{0,300}?scheduleFit\(\);/g)||[]).length === 1);
 /* 冗余假名标注：真跑页面函数，确认假名标假名被隐藏、汉字注音保留 */
 const rrSrc = allJs.slice(allJs.indexOf('const KANA_ONLY ='), allJs.indexOf('function renderSegs'));
 const rrBox = {};

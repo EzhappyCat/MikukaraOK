@@ -2075,10 +2075,12 @@ $("#theme").onclick = () => { settings.theme = settings.theme === "dark" ? "ligh
 $("#more-head").onclick = () => {
   const body = $("#more-body"); body.hidden = !body.hidden;
   $("#more-head").classList.toggle("open", !body.hidden);
+  scheduleFit();   /* 展开/收起改变内容高度，自适应档必须重算，否则出右侧滚动条 */
 };
 $("#bg-toggle").onclick = () => {
   const ex = $("#bg-extra"); ex.hidden = !ex.hidden;
   $("#bg-toggle").textContent = (ex.hidden ? "" : "收起 ") + (settings.bgOn ? "背景图 ✓ ▾" : "背景图 ▾");
+  scheduleFit();
 };
 $("#bg-pick").onclick = () => pickFile("#bg-file");
 $("#bg-file").onchange = e => { const f = e.target.files && e.target.files[0]; if(f) pickBgFile(f); e.target.value = ""; };
