@@ -130,15 +130,18 @@ html.fit-zoom .banner:empty::after{content:" ";white-space:pre}
 .video-resize{position:absolute;right:3px;bottom:3px;width:16px;height:16px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);cursor:nwse-resize;touch-action:none;opacity:.75;z-index:2}
 .video-resize:hover{opacity:1}
 .lyrics{position:relative;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 26px;min-height:260px;max-height:46vh;scroll-behavior:smooth}
-.line{padding:9px 12px;border-radius:8px;cursor:pointer;font-size:23px;line-height:2.15;color:var(--muted);transition:background .15s,color .15s;border-left:3px solid transparent;white-space:nowrap;overflow-x:auto;scrollbar-width:none;text-align:center}
+.line{position:relative;padding:9px 12px 9px 62px;border-radius:8px;cursor:pointer;font-size:23px;line-height:2.15;color:var(--muted);transition:background .15s,color .15s,border-left-color .15s;border-left:3px solid transparent;white-space:nowrap;overflow-x:auto;scrollbar-width:none;text-align:center}
 .line::-webkit-scrollbar{display:none}
 .line:hover{background:var(--chip)}
 .line.active{background:var(--active);color:var(--text);border-left-color:var(--accent)}
 .line.past{color:var(--muted);opacity:.65}
 .line.diff{border-left-color:var(--danger);background:color-mix(in srgb, var(--danger) 12%, transparent)}
 .line.diff.active{border-left-color:var(--accent)}
+/* 时间戳贴行左、不参与居中；歌词相对整框独立居中 */
+.line .tm{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:400;pointer-events:none}
+/* 超长歌词：缩到下限仍放不下时改左对齐，保证横滑能从行首读到，不留被裁的居中行首 */
+.line.overflow{text-align:left;box-shadow:inset -14px 0 10px -12px var(--accent)}
 .diff-note{display:block;margin-left:26px;font-size:12px;line-height:1.5;color:var(--danger);white-space:normal}
-.line .tm{font-size:11px;color:var(--muted);margin-right:12px;font-variant-numeric:tabular-nums;font-weight:400}
 ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em}
 .sg{cursor:text;border-radius:3px}
 .sg:hover{background:var(--accent-soft);outline:1px dashed var(--accent)}
@@ -146,7 +149,6 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
 .syl{position:relative;display:inline-block;opacity:.4;transition:opacity .08s linear}
 .syl.done{opacity:1;color:var(--accent)}
 .syl.partial{opacity:.7}
-.line.syl-line .tm{margin-right:8px}
 /* 翻译模式：日文大字为主、中文小字为辅（v1.1 做反了，v2.0 对调） */
 .line.tr-mode{white-space:normal;line-height:1.45}
 .tr-wrap{display:inline-block;vertical-align:middle;max-width:100%}
@@ -739,7 +741,7 @@ function applyZoom(){
   $$(".zoom").forEach(b => b.classList.toggle("on", b.dataset.z === String(z)));
 }
 /* 自适应档：窗口尺寸变化后重算，保证始终不出滚动条 */
-window.addEventListener("resize", () => { if(settings.uiZoom === "fit") fitZoom(); });
+window.addEventListener("resize", () => { if(settings.uiZoom === "fit") fitZoom(); scheduleFitLines(); });
 /* ---------- 自定义背景图 ----------
    图片 blob 存 IndexedDB；settings 只存效果/文件名/开关。毛玻璃在不支持
    backdrop-filter 的环境（含 GPU 软件渲染回退）自动降级为磨砂，保证字可读。 */
@@ -1350,6 +1352,27 @@ function renderAll(){
     `<div class="line${compareMap[i] ? " diff" : ""}${settings.mode === "trans" ? " tr-mode" : ""}${l.syl && l.syl.length ? " syl-line" : ""}" data-i="${i}">${renderLine(i)}${diffNote(i)}</div>`
   ).join("");
   cur = -1;
+  scheduleFitLines();
+}
+/* 长歌词：超宽时逐级缩字号（下限 14px），仍放不下则标记 overflow 转左对齐保留横滑。
+   用 rAF 合并同一帧的多次调用，避免逐行测量抖动；翻译模式允许折行，不参与缩字号。 */
+let _fitLinesRaf = 0;
+function scheduleFitLines(){
+  if(_fitLinesRaf) return;
+  _fitLinesRaf = requestAnimationFrame(() => { _fitLinesRaf = 0; fitLyricLines(); });
+}
+function fitLyricLines(){
+  const box = $("#lyrics"); if(!box) return;
+  $$("#lyrics .line").forEach(el => {
+    el.style.fontSize = ""; el.classList.remove("overflow");
+    if(el.classList.contains("tr-mode") || el.classList.contains("diff-note")) return;
+    const base = parseFloat(getComputedStyle(el).fontSize) || 23;
+    let size = base;
+    while(el.scrollWidth > el.clientWidth + 2 && size > 14){
+      size -= 1; el.style.fontSize = size + "px";
+    }
+    if(el.scrollWidth > el.clientWidth + 2) el.classList.add("overflow");
+  });
 }
 function diffNote(i){
   const d = compareMap[i];
@@ -1362,6 +1385,7 @@ function refreshLine(i){
     el.classList.toggle("tr-mode", settings.mode === "trans");
     el.classList.toggle("diff", !!compareMap[i]);
     el.innerHTML = renderLine(i) + diffNote(i);
+    scheduleFitLines();
   }
 }
 function scrollLyricIntoView(el){
