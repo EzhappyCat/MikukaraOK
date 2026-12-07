@@ -49,6 +49,11 @@ html[data-bg="glass-all"] body::before{filter:blur(var(--bg-blur,6px))}
 html[data-bg="glass-all"] .panel,html[data-bg="glass-all"] .transport,html[data-bg="glass-all"] .lyrics,html[data-bg="glass-all"] button:not(.on):not(.primary):not(.wc),html[data-bg="glass-all"] input:not([type=range]),html[data-bg="glass-all"] select,html[data-bg="glass-all"] textarea{background:var(--panel);background:color-mix(in srgb, var(--panel) 68%, transparent);backdrop-filter:blur(var(--glass-blur,14px));-webkit-backdrop-filter:blur(var(--glass-blur,14px))}
 html.bg-no-frost[data-bg="glass-all"] .panel,html.bg-no-frost[data-bg="glass-all"] .transport,html.bg-no-frost[data-bg="glass-all"] .lyrics,html.bg-no-frost[data-bg="glass-all"] button:not(.on):not(.primary):not(.wc),html.bg-no-frost[data-bg="glass-all"] input:not([type=range]),html.bg-no-frost[data-bg="glass-all"] select,html.bg-no-frost[data-bg="glass-all"] textarea{background:var(--panel)}
 .bg-extra[hidden]{display:none}
+.more-head{cursor:pointer;display:flex;align-items:center;gap:10px;padding:4px 0;user-select:none}
+.more-head:hover .lbl{color:var(--accent)}
+.more-head::after{content:"▾";color:var(--muted);font-size:12px}
+.more-head.open::after{transform:rotate(180deg)}
+.more-body[hidden]{display:none}
 /* 一长条布局：设置 / 视频 / 歌词 / 播控自上而下顺序排列，整页自然滚动。
    小中大缩放只改 zoom；高度不锁屏，内容多时整页滚。 */
 .app{max-width:960px;margin:0 auto;zoom:var(--ui-zoom);padding:16px 18px 30px;display:flex;flex-direction:column;gap:12px;min-height:100vh}
@@ -263,6 +268,10 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
         <button class="disp" data-m="plain">隐藏</button>
       </div>
     </div>
+    <div class="more-head" id="more-head">
+      <span class="lbl">更多设置</span><span class="sub">工具 / 背景 / 备份（点开）</span>
+    </div>
+    <div class="more-body" id="more-body" hidden>
     <div class="row">
       <span class="lbl">工具</span>
       <button id="export">导出我的注音 / 微调</button>
@@ -294,6 +303,7 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
       <button id="import-library" title="用全库备份覆盖当前曲库（不可撤销）">导入全库备份</button>
       <span class="sub">清除只删本机记录与数据库副本，不删你的原始文件；备份不含音视频本体</span>
     </div>
+    </div><!-- /more-body -->
   </section>
 
   <section class="panel video-panel" id="video-panel">
@@ -2062,6 +2072,10 @@ $("#e-plus").onclick  = () => nudge("de", 0.1);
 $("#offset").oninput = e => { settings.globalOffset = +e.target.value; applySettings(); save(); };
 $("#seek").oninput = e => { T.seek(+e.target.value); };
 $("#theme").onclick = () => { settings.theme = settings.theme === "dark" ? "light" : "dark"; applySettings(); save(); };
+$("#more-head").onclick = () => {
+  const body = $("#more-body"); body.hidden = !body.hidden;
+  $("#more-head").classList.toggle("open", !body.hidden);
+};
 $("#bg-toggle").onclick = () => {
   const ex = $("#bg-extra"); ex.hidden = !ex.hidden;
   $("#bg-toggle").textContent = (ex.hidden ? "" : "收起 ") + (settings.bgOn ? "背景图 ✓ ▾" : "背景图 ▾");

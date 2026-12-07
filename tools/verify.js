@@ -525,6 +525,7 @@ ok('歌词行文字居中（不贴左、右侧不留大片空白）', /\.line\{[
 ok('清除所有记录按钮存在且带说明文字 + 二次确认', html.includes('id="clear-all"') && /id="clear-all"[^>]*title="[^"]*不会被删除/.test(html) && /id="clear-all"[\s\S]{0,120}清除所有记录/.test(html) && /confirm\("确定清除所有记录吗/.test(html) && /confirm\("再确认一次/.test(html));
 ok('清除记录只清曲库与音视频 store，保留背景图', /function clearAllRecords/.test(html) && /clearStore\(AUDIO_STORE\), v = await clearStore\(VIDEO_STORE\)/.test(html) && !/clearStore\(BG_STORE\)/.test(html) && /library\.tracks = \[\]; library\.activeId = null/.test(html));
 ok('LRCLIB 搜索结果时长用分秒格式（与播放条一致）', /fmt\(\+d\.duration\)\.slice\(0,5\)/.test(html) && !/\$\{d\.duration\}s/.test(html));
+ok('工具/背景/备份三行默认收进「更多设置」折叠区', html.includes('id="more-head"') && /<div class="more-body" id="more-body" hidden>/.test(html) && /<\/div>\s*<!-- \/more-body -->/.test(html) && /\$\("#more-head"\)\.onclick/.test(html));
 /* 冗余假名标注：真跑页面函数，确认假名标假名被隐藏、汉字注音保留 */
 const rrSrc = allJs.slice(allJs.indexOf('const KANA_ONLY ='), allJs.indexOf('function renderSegs'));
 const rrBox = {};
