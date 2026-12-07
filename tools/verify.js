@@ -32,6 +32,7 @@ ok('时间戳贴行左不参与居中，歌词独立居中', /\.line\{position:r
 ok('长歌词缩字号到下限后仍超宽则转左对齐保留横滑', /function fitLyricLines\(\)/.test(html) && /size > 14/.test(html) && /classList\.add\("overflow"\)/.test(html) && /\.line\.overflow\{text-align:left/.test(html) && /requestAnimationFrame\(\(\) => \{ _fitLinesRaf = 0; fitLyricLines\(\); \}\)/.test(html));
 ok('导入媒体自动填曲名到搜索框（空框才填，input#q 保持不变）', (html.match(/if\(g\.title && !\$\("#q"\)\.value\) \$\("#q"\)\.value = g\.title;/g)||[]).length === 2 && /<input type="text" id="q"/.test(html));
 ok('搜索框可缩不放大（flex-grow=0），结果标签得以留在第一行', /\.lyrics-tools #q\{flex:0 1 200px;min-width:96px/.test(html));
+ok('搜索结果显示/隐藏后都重算自适应（消除右侧滚动条）', (html.match(/renderCandidates\(\); openPick\(\); scheduleFit\(\);/g)||[]).length === 2 && /closePick\(\); scheduleFit\(\);\s*\}/.test(html));
 
 /* 4. 复用页面里的 toRomaji */
 const pure = allJs.slice(allJs.indexOf('const ROMA ='), allJs.indexOf('/* ---------- LRC ----------'));

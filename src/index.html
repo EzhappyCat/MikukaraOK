@@ -1465,7 +1465,7 @@ function resetSearchArea(){
   const pt = $("#pick-toggle"); if(pt) pt.innerHTML = '选择匹配结果（按歌手 / 时长核对）…<span class="caret">▾</span>';
   const ps = $("#pick-search"); if(ps) ps.value = "";
   const pi = $("#pick-items"); if(pi) pi.innerHTML = "";
-  closePick();
+  closePick(); scheduleFit();
 }
 /* 音频本体丢失：显式落演示态 + 明确提示（与视频失败分支对称，避免只改 badge 留下静默无声） */
 function audioMissing(){
@@ -1871,7 +1871,7 @@ async function searchLRCLIB(){
     candidates = data;
     $("#pick-toggle").innerHTML = `找到 ${data.length} 条 · 选择匹配结果<span class="caret">▾</span>`;
     $("#candidates").style.display = "flex";
-    renderCandidates(); openPick();
+    renderCandidates(); openPick(); scheduleFit();
     banner(`找到 <b>${data.length}</b> 条。⚠️ 可能有同名异曲或翻唱版，请按 <b>歌手 + 时长</b> 核对后再选。`);
   }catch(e){
     /* 搜索失败只提示，绝不动当前歌词框：用户可能在切歌/重试，
@@ -1897,7 +1897,7 @@ async function searchForCompare(){
     pickMode = "compare"; candidates = data;
     $("#pick-toggle").innerHTML = `找到 ${data.length} 条基准 · 下拉选择<span class="caret">▾</span>`;
     $("#candidates").style.display = "flex";
-    renderCandidates(); openPick();
+    renderCandidates(); openPick(); scheduleFit();
     banner(`找到 <b>${data.length}</b> 条基准候选。选一条后只标文字差异，<b>不会改动当前歌词</b>。`);
   }catch(e){
     banner("版本比对检索失败：" + esc(e.message) + "。无法连接 LRCLIB 时请检查网络；当前歌词保持不变。", "err");
