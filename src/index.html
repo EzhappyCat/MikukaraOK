@@ -44,13 +44,10 @@ body::before,body::after{content:"";position:fixed;inset:0;z-index:0;pointer-eve
 html[data-bg]:not([data-bg="none"]) body::before{display:block;background-image:var(--bg-img);background-size:cover;background-position:center;background-repeat:no-repeat;transform:scale(1.07)}
 html[data-bg]:not([data-bg="none"]) body::after{display:block;background:rgba(0,0,0,.55)}
 .app{position:relative;z-index:1}
-html[data-bg="blur"] body::before{filter:blur(6px)}
-html[data-bg="frost"] .panel,html[data-bg="frost"] .transport{background:var(--panel);background:color-mix(in srgb, var(--panel) 68%, transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-html[data-bg="glass-all"] .panel,html[data-bg="glass-all"] .transport,html[data-bg="glass-all"] .lyrics,html[data-bg="glass-all"] button:not(.on):not(.primary):not(.wc),html[data-bg="glass-all"] input:not([type=range]),html[data-bg="glass-all"] select,html[data-bg="glass-all"] textarea{background:var(--panel);background:color-mix(in srgb, var(--panel) 68%, transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-html.bg-no-frost[data-bg="glass-all"] body::before{filter:blur(6px)}
+/* 固定全局毛玻璃；背景图模糊 --bg-blur 与面板毛玻璃 --glass-blur 各三档可调 */
+html[data-bg="glass-all"] body::before{filter:blur(var(--bg-blur,6px))}
+html[data-bg="glass-all"] .panel,html[data-bg="glass-all"] .transport,html[data-bg="glass-all"] .lyrics,html[data-bg="glass-all"] button:not(.on):not(.primary):not(.wc),html[data-bg="glass-all"] input:not([type=range]),html[data-bg="glass-all"] select,html[data-bg="glass-all"] textarea{background:var(--panel);background:color-mix(in srgb, var(--panel) 68%, transparent);backdrop-filter:blur(var(--glass-blur,14px));-webkit-backdrop-filter:blur(var(--glass-blur,14px))}
 html.bg-no-frost[data-bg="glass-all"] .panel,html.bg-no-frost[data-bg="glass-all"] .transport,html.bg-no-frost[data-bg="glass-all"] .lyrics,html.bg-no-frost[data-bg="glass-all"] button:not(.on):not(.primary):not(.wc),html.bg-no-frost[data-bg="glass-all"] input:not([type=range]),html.bg-no-frost[data-bg="glass-all"] select,html.bg-no-frost[data-bg="glass-all"] textarea{background:var(--panel)}
-html.bg-no-frost[data-bg="frost"] body::before{filter:blur(6px)}
-html.bg-no-frost[data-bg="frost"] .panel,html.bg-no-frost[data-bg="frost"] .transport{background:var(--panel)}
 .bg-extra[hidden]{display:none}
 /* 一长条布局：设置 / 视频 / 歌词 / 播控自上而下顺序排列，整页自然滚动。
    小中大缩放只改 zoom；高度不锁屏，内容多时整页滚。 */
@@ -277,13 +274,17 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
     <div class="row">
       <span class="lbl">背景</span>
       <button class="mini" id="bg-toggle" title="自定义背景图（仅存本机）">背景图 ▾</button>
-      <span class="sub" id="bg-name">未设置</span>
       <div class="bg-extra" id="bg-extra" hidden>
         <button class="mini" id="bg-pick">选图</button>
         <button class="mini" id="bg-clear">清除</button>
-        <button class="mini bg-eff on" data-e="cover">暗化</button>
-        <button class="mini bg-eff" data-e="blur">磨砂</button>
-        <button class="mini bg-eff" data-e="glass-all" title="所有面板、按钮、输入框都加毛玻璃">全局毛玻璃</button>
+        <span class="sub" style="margin-left:6px">背景模糊</span>
+        <button class="mini bg-bblur on" data-b="0" title="背景图模糊：轻">轻</button>
+        <button class="mini bg-bblur" data-b="1" title="背景图模糊：中">中</button>
+        <button class="mini bg-bblur" data-b="2" title="背景图模糊：强">强</button>
+        <span class="sub" style="margin-left:6px">面板毛玻璃</span>
+        <button class="mini bg-gblur on" data-g="0" title="面板毛玻璃：轻">轻</button>
+        <button class="mini bg-gblur" data-g="1" title="面板毛玻璃：中">中</button>
+        <button class="mini bg-gblur" data-g="2" title="面板毛玻璃：强">强</button>
       </div>
     </div>
     <div class="row">
@@ -404,7 +405,7 @@ function makeTrack(o){
     globalOffset:0, audioName:"", videoName:"", videoScale:1, audioOnly:false, addedAt:Date.now(), autoAdded:[]
   }, o || {});
 }
-let library = {tracks:[], activeId:null, settings:{rate:0.75, mode:"ruby", loop:false, globalOffset:0, theme:"dark", volume:0.5, uiZoom:1, videoFirst:false, bgEffect:"glass-all", bgName:"", bgOn:false}};
+let library = {tracks:[], activeId:null, settings:{rate:0.75, mode:"ruby", loop:false, globalOffset:0, theme:"dark", volume:0.5, uiZoom:1, videoFirst:false, bgEffect:"glass-all", bgName:"", bgOn:false, bgBlur:1, glassBlur:0}};
 let activeTrack = null;
 
 /* ---------- 音频本体持久化（IndexedDB）----------
@@ -738,17 +739,18 @@ function frostSupported(){
 }
 function applyBg(){
   const on = !!settings.bgOn && !!bgURL;
-  /* 旧的"毛玻璃"档已删除：老存档里的 frost 一律按全局毛玻璃处理，避免无按钮高亮 */
-  let eff = settings.bgEffect || "glass-all";
-  if(eff === "frost") eff = "glass-all";
+  /* 效果档已固定为全局毛玻璃：老存档的 cover/blur/frost 一律归一 */
   const root = document.documentElement;
+  const B_BLUR = [2,6,12], G_BLUR = [6,14,24];
   try{
-    root.dataset.bg = on ? eff : "none";
+    root.dataset.bg = on ? "glass-all" : "none";
     root.classList.toggle("bg-no-frost", !frostSupported());
+    root.style.setProperty("--bg-blur", B_BLUR[settings.bgBlur|0] + "px");
+    root.style.setProperty("--glass-blur", G_BLUR[settings.glassBlur|0] + "px");
     if(bgURL) root.style.setProperty("--bg-img", 'url("' + bgURL + '")');
   }catch(e){}
-  $$(".bg-eff").forEach(b => b.classList.toggle("on", b.dataset.e === eff));
-  const nm = $("#bg-name"); if(nm) nm.textContent = settings.bgName || "未设置";
+  $$(".bg-bblur").forEach(b => b.classList.toggle("on", +b.dataset.b === (settings.bgBlur|0)));
+  $$(".bg-gblur").forEach(b => b.classList.toggle("on", +b.dataset.g === (settings.glassBlur|0)));
   const tog = $("#bg-toggle"); if(tog) tog.textContent = (settings.bgOn ? "背景图 ✓ ▾" : "背景图 ▾");
 }
 async function loadBg(){
@@ -2067,11 +2069,13 @@ $("#bg-toggle").onclick = () => {
 $("#bg-pick").onclick = () => pickFile("#bg-file");
 $("#bg-file").onchange = e => { const f = e.target.files && e.target.files[0]; if(f) pickBgFile(f); e.target.value = ""; };
 $("#bg-clear").onclick = clearBg;
-$$(".bg-eff").forEach(b => b.onclick = () => {
-  settings.bgEffect = b.dataset.e;
-  if(!settings.bgOn && bgURL) settings.bgOn = true;
-  applyBg(); save();
-  banner("背景效果已切到「" + b.textContent + "」，下次打开仍保留。");
+$$(".bg-bblur").forEach(b => b.onclick = () => {
+  settings.bgBlur = +b.dataset.b; applyBg(); save();
+  banner("背景图模糊已切到「" + b.textContent + "」，下次打开仍保留。");
+});
+$$(".bg-gblur").forEach(b => b.onclick = () => {
+  settings.glassBlur = +b.dataset.g; applyBg(); save();
+  banner("面板毛玻璃已切到「" + b.textContent + "」，下次打开仍保留。");
 });
 $$(".zoom").forEach(b => b.onclick = () => { settings.uiZoom = (b.dataset.z === "fit" ? "fit" : +b.dataset.z); applyZoom(); save(); banner("显示比例已切到「" + b.textContent + "」，下次打开仍保留。"); });
 /* 自绘标题栏按钮：网页版没有 __win，按钮由 html.electron 隐藏 */
@@ -2259,7 +2263,7 @@ async function importLibraryBackup(file){
     }
   }catch(e){ bgState = "背景图恢复失败：" + esc(e.message); }
   library.tracks = incoming.tracks.filter(t => t && typeof t === "object" && t.id != null).map(t => Object.assign({}, t));
-  library.settings = Object.assign({rate:0.75, mode:"ruby", loop:false, globalOffset:0, theme:"dark", volume:0.5, uiZoom:1, videoFirst:false, bgEffect:"glass-all", bgName:"", bgOn:false}, incoming.settings || {});
+  library.settings = Object.assign({rate:0.75, mode:"ruby", loop:false, globalOffset:0, theme:"dark", volume:0.5, uiZoom:1, videoFirst:false, bgEffect:"glass-all", bgName:"", bgOn:false, bgBlur:1, glassBlur:0}, incoming.settings || {});
   settings = library.settings;
   library.activeId = incoming.activeId;
   const target = library.tracks.find(t => t.id === library.activeId) || library.tracks[0] || null;

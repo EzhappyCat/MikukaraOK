@@ -360,14 +360,15 @@ ok('QRC 解析出 1 行 2 字（毫秒→秒）', qrc && qrc.length === 1 && qrc
 
 /* 增量10-a：自定义背景图 */
 ok('背景图折叠按钮存在且在最底部', /<button class="mini" id="bg-toggle"/.test(html) && /点词改读音 · 翻译模式下点译文可改（均存本地）<\/span>\s*<\/div>\s*<div class="row">\s*<span class="lbl">背景<\/span>/.test(html));
-ok('背景三种效果按钮齐全(默认全局毛玻璃)', ['cover','blur','glass-all'].every(e => html.includes('data-e="'+e+'"')) && !html.includes('data-e="frost"') && /全局毛玻璃/.test(html));
+ok('背景效果固定全局毛玻璃（无暗化/磨砂档按钮）', !html.includes('data-e="cover"') && !html.includes('data-e="blur"') && !html.includes('data-e="glass-all"') && /data-bg="glass-all"/.test(html) && !html.includes('id="bg-name"'));
 ok('背景文件输入仅图片', /id="bg-file" accept="image\/\*"/.test(html));
 ok('背景 blob 存 IndexedDB 版本3', /indexedDB\.open\(AUDIO_DB, 3\)/.test(html) && /const BG_STORE = "bg"/.test(html) && /createObjectStore\(BG_STORE\)/.test(html));
-ok('背景设置只存 effect/name/on(默认全局毛玻璃)', /bgEffect:"glass-all", bgName:"", bgOn:false/.test(html));
+ok('背景设置含强度档位（默认中等背景模糊/轻面板毛玻璃）', /bgEffect:"glass-all", bgName:"", bgOn:false, bgBlur:1, glassBlur:0/.test(html));
 ok('背景遮罩保证可读性', /body::after\{display:block;background:rgba\(0,0,0,\.55\)/.test(html));
-ok('毛玻璃降级为磨砂', /bg-no-frost\[data-bg="frost"\] body::before\{filter:blur/.test(html) && /function frostSupported\(\)/.test(html));
+ok('背景图模糊与面板毛玻璃各三档可调', /const B_BLUR = \[2,6,12\], G_BLUR = \[6,14,24\]/.test(html) && /var\(--bg-blur,6px\)/.test(html) && /var\(--glass-blur,14px\)/.test(html) && (html.match(/class="mini bg-bblur/g)||[]).length === 3 && (html.match(/class="mini bg-gblur/g)||[]).length === 3);
+ok('毛玻璃不支持时降级为纯色面板', /bg-no-frost\[data-bg="glass-all"\]/.test(html) && /function frostSupported\(\)/.test(html));
 ok('背景逻辑函数存在', /async function loadBg/.test(html) && /async function pickBgFile/.test(html) && /async function clearBg/.test(html));
-ok('背景事件已绑定', html.includes('$("#bg-pick").onclick') && html.includes('$("#bg-clear").onclick = clearBg') && html.includes('$$(".bg-eff").forEach'));
+ok('背景事件已绑定', html.includes('$("#bg-pick").onclick') && html.includes('$("#bg-clear").onclick = clearBg') && html.includes('$$(".bg-bblur").forEach') && html.includes('$$(".bg-gblur").forEach'));
 ok('启动时恢复背景', /^load\(\);\s*applySettings\(\);\s*loadBg\(\);/m.test(html));
 
 /* ---------- 增量14：仅播放音频 ---------- */
@@ -411,7 +412,7 @@ inc('rf27: 提示文案更新', rf27.includes('留空并完成 = 清除这个词
 /* ---- 增量12：选中按钮 / 滑块 / 音高小字 ---- */
 ok('选中态与主按钮不被全局毛玻璃冲淡', html.includes('button:not(.on):not(.primary):not(.wc)'));
 ok('滑块排除全局毛玻璃', html.includes('input:not([type=range])'));
-ok('毛玻璃档已删且老存档兼容', !html.includes('data-e="frost"') && html.includes('eff === "frost"'));
+ok('旧效果档已删，老存档值不参与渲染（天然兼容）', !html.includes('data-e="frost"') && /root\.dataset\.bg = on \? "glass-all" : "none"/.test(html));
 ok('音高小字已删', !html.includes('id="pitch-note"'));
 
 /* ---- 增量13：自绘透明标题栏 + 批量导入存文件本体 ---- */
