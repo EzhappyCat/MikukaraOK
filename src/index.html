@@ -104,9 +104,9 @@ button.mini{padding:3px 8px;font-size:12px}
 button.danger{color:#ff9b8a;border-color:rgba(255,120,100,.45)}
 button.danger:hover{border-color:#ff7a64;background:rgba(255,100,80,.12)}
 input[type=text]{min-width:170px;cursor:text}
-/* 歌词工具栏：输入框先被压缩（保底 96px），其余按钮不缩；结果下拉保住标签宽度 */
+/* 歌词工具栏：输入框可缩但不放大（避免抢走结果标签的位置），其余按钮不缩；结果下拉保住标签宽度 */
 .lyrics-tools > button{flex:none}
-.lyrics-tools #q{flex:1 1 130px;min-width:96px;width:auto}
+.lyrics-tools #q{flex:0 1 200px;min-width:96px;width:auto}
 .lyrics-tools .pick-wrap{flex:0 1 auto;min-width:150px}
 input[type=range]{accent-color:var(--accent);vertical-align:middle}
 .file{font-size:12px;color:var(--muted);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
