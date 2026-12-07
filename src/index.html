@@ -262,10 +262,10 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
       <span class="lbl">注音</span>
       <div class="mode-btns">
         <button class="disp on" data-m="ruby">原文+假名</button>
+        <button class="disp" data-m="trans">原文+翻译</button>
+        <button class="disp" data-m="plain">仅原文</button>
         <button class="disp" data-m="kana">仅假名</button>
-        <button class="disp" data-m="romaji">罗马音</button>
-        <button class="disp" data-m="trans">翻译</button>
-        <button class="disp" data-m="plain">隐藏</button>
+        <button class="disp" data-m="romaji">仅罗马音</button>
       </div>
     </div>
     <div class="more-head" id="more-head">
@@ -1624,7 +1624,7 @@ function applySettings(){
   document.documentElement.dataset.theme = settings.theme;
   applyZoom(); applyBg();
   const modeText = T.mode === "video" ? "已接入视频 · 画面与声音同源" : T.mode === "audio" ? "已接入音频 · 保持音高" : "演示模式 · 未接入音频";
-  $("#mode-badge").textContent = modeText + " · " + ({ruby:"原文 + 假名",kana:"仅假名",romaji:"罗马音",trans:"翻译",plain:"隐藏"}[settings.mode]);
+  $("#mode-badge").textContent = modeText + " · " + ({ruby:"原文 + 假名",trans:"原文 + 翻译",plain:"仅原文",kana:"仅假名",romaji:"仅罗马音"}[settings.mode]);
 }
 
 /* ---------- 提示 ---------- */
@@ -2348,7 +2348,7 @@ document.addEventListener("keydown", e => {
   else if(k === "2") setRate(0.75);
   else if(k === "3") setRate(1);
   else if(k === "k" || k === "K"){
-    const ms = ["ruby","kana","romaji","trans","plain"];
+    const ms = ["ruby","trans","plain","kana","romaji"];
     settings.mode = ms[(ms.indexOf(settings.mode)+1) % ms.length];
     applySettings(); renderAll(); save();
   }

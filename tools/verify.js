@@ -117,9 +117,9 @@ ok('重播按钮绑定 replayCurrent', /\$\("#repeat"\)\.onclick = replayCurrent
 ok('R 键绑定 replayCurrent', /k === "r" \|\| k === "R"\) replayCurrent\(\)/.test(html));
 
 /* 10. v1.1 翻译模式 */
-ok('翻译按钮位于罗马音与隐藏之间', /data-m="romaji"[\s\S]{0,120}data-m="trans"[\s\S]{0,120}data-m="plain"/.test(html));
-ok('K 键循环包含 trans', /\["ruby","kana","romaji","trans","plain"\]/.test(html));
-ok('badge 显示名包含翻译', /trans:"翻译"/.test(html));
+ok('显示模式按原文族/仅族重排：ruby→trans→plain→kana→romaji', /class="mode-btns"[\s\S]{0,80}data-m="ruby"[^>]*>原文\+假名<\/button>[\s\S]{0,80}data-m="trans"[^>]*>原文\+翻译<\/button>[\s\S]{0,80}data-m="plain"[^>]*>仅原文<\/button>[\s\S]{0,80}data-m="kana"[^>]*>仅假名<\/button>[\s\S]{0,80}data-m="romaji"[^>]*>仅罗马音<\/button>/.test(html));
+ok('K 键循环顺序与按钮一致', /\["ruby","trans","plain","kana","romaji"\]/.test(html));
+ok('badge 显示名与按钮文案同步', /ruby:"原文 \+ 假名",trans:"原文 \+ 翻译",plain:"仅原文",kana:"仅假名",romaji:"仅罗马音"/.test(html));
 ok('翻译模式渲染函数存在', /function transOf\(i\)/.test(html) && /settings\.mode === "trans"/.test(html));
 ok('译文修正以时间戳为 key（不含歌词正文）', /lines\[i\]\.t\*100/.test(html) && /transOverrides\[key\]/.test(html));
 ok('译文修正参与持久化', /localStorage\.setItem\(STORE_KEY, JSON\.stringify\(library\)\)/.test(html) && /Object\.assign\(activeTrack, \{overrides, transOverrides, timing/.test(html));
@@ -273,7 +273,7 @@ ok('GPU 崩溃时自动回退软件渲染（兜底保留）', /if \(SOFTWARE\) \
 ok('单实例锁防止多开写坏存档', /requestSingleInstanceLock\(\)/.test(mainJs) && /app\.on\("second-instance"/.test(mainJs));
 ok('关窗后彻底退出不留残留进程', /window-all-closed[\s\S]{0,80}app\.quit\(\)/.test(mainJs) && /before-quit[\s\S]{0,120}win\.destroy\(\)/.test(mainJs));
 ok('存档写入失败明确提示（不静默吞掉）', /saveFailed = true/.test(html) && /存档写入失败/.test(html) && !/setItem\(STORE_KEY, JSON\.stringify\(library\)\); \}\}catch\(e\)\{\}/.test(html));
-ok('注音模式按钮不换行且顺序为原文/假名/仅假名/罗马音/翻译/隐藏', /class="mode-btns"[\s\S]{0,400}data-m="ruby"[\s\S]{0,300}data-m="plain"/.test(html) && /\.mode-btns\{display:flex;flex-wrap:nowrap/.test(html));
+ok('注音模式按钮不换行且五个模式齐全', /class="mode-btns"[\s\S]{0,400}data-m="ruby"[\s\S]{0,300}data-m="romaji"/.test(html) && /\.mode-btns\{display:flex;flex-wrap:nowrap/.test(html));
 ok('视频头按钮不换行', /\.video-head\{[^}]*flex-wrap:nowrap/.test(html) && /\.video-head \.mini\{white-space:nowrap;flex:none/.test(html));
 ok('缩放按钮顺序为小/中/大/自适应', /data-z="0\.85">小<\/button>[\s\S]{0,150}data-z="1">中<\/button>[\s\S]{0,150}data-z="1\.18">大<\/button>[\s\S]{0,150}data-z="fit">自适应<\/button>/.test(html));
 ok('Electron 注入 no-sandbox 兼容远程环境', /appendSwitch\(["']no-sandbox["']\)/.test(mainJs));
