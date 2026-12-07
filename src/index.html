@@ -1896,7 +1896,7 @@ function renderCandidates(){
   if(!list.length){ box.innerHTML = '<div class="pick-empty">没有匹配的条目</div>'; return; }
   box.innerHTML = list.map(d =>
     `<div class="pick-item" data-cid="${d.id}"><div class="pn">${esc(d.trackName)}</div>` +
-    `<div class="pm">${esc(d.artistName)} · ${d.duration}s · ${d.syncedLyrics ? "同步" : "纯文本"}</div></div>`
+    `<div class="pm">${esc(d.artistName)} · ${isFinite(+d.duration) ? fmt(+d.duration).slice(0,5) : "时长未知"} · ${d.syncedLyrics ? "同步" : "纯文本"}</div></div>`
   ).join("");
 }
 function closePick(){ const p = $("#pick-pop"); if(p) p.classList.remove("open"); const sp = $("#settings-panel"); if(sp) sp.classList.remove("lifted"); }

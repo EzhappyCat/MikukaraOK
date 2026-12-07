@@ -523,6 +523,7 @@ ok('歌词框限高内部滚动（不全文平铺）', /\.lyrics\{[^}]*max-heigh
 ok('歌词行文字居中（不贴左、右侧不留大片空白）', /\.line\{[^}]*text-align:center/.test(html));
 ok('清除所有记录按钮存在且带说明文字 + 二次确认', html.includes('id="clear-all"') && /id="clear-all"[^>]*title="[^"]*不会被删除/.test(html) && /id="clear-all"[\s\S]{0,120}清除所有记录/.test(html) && /confirm\("确定清除所有记录吗/.test(html) && /confirm\("再确认一次/.test(html));
 ok('清除记录只清曲库与音视频 store，保留背景图', /function clearAllRecords/.test(html) && /clearStore\(AUDIO_STORE\), v = await clearStore\(VIDEO_STORE\)/.test(html) && !/clearStore\(BG_STORE\)/.test(html) && /library\.tracks = \[\]; library\.activeId = null/.test(html));
+ok('LRCLIB 搜索结果时长用分秒格式（与播放条一致）', /fmt\(\+d\.duration\)\.slice\(0,5\)/.test(html) && !/\$\{d\.duration\}s/.test(html));
 ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 7);
 ok('B3 已无直接 input.click 的文件按钮', !/\$\("#(?:audio|lrc|syl|json|library|bg)-file"\)\.click\(\)/.test(html));
 ok('B3 启动时申请持久化存储', /requestPersistentStorage\(\);\s*\/\* 移动端/.test(html) && html.includes('navigator.storage.persist'));
