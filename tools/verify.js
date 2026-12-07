@@ -430,6 +430,12 @@ ok('标题栏按钮不拖拽', html.includes('button.wc{') && html.includes('-we
 ok('系统标题栏黑底已移除', !/^\s*titleBarOverlay\s*:/m.test(mjs));
 inc('主进程 IPC 三个窗口控制', ['ipcMain.on("win-min"','ipcMain.on("win-max"','ipcMain.on("win-close"'].every(s=>mjs.includes(s)));
 inc('preload 桥接最小 API', ['contextBridge.exposeInMainWorld("__win"','ipcRenderer.send("win-min"'].every(s=>prl.includes(s)));
+/* 网易云拉译文：受限代理 + 预览确认 + 不静默写入 */
+ok('主进程网易云代理只接受数字 ID 且 URL 固定', /ipcMain\.handle\("ncm-lyric"/.test(mjs) && /\^\\d\{1,15\}\$/.test(mjs) && /https:\/\/music\.163\.com\/api\/song\/lyric\?id=\$\{id\}/.test(mjs) && !/ipcMain\.handle\("ncm-lyric"[\s\S]{0,500}fetch\(url[^)]*method:\s*"POST"/.test(mjs));
+inc('preload 暴露 fetchNcmLyric', prl.includes('fetchNcmLyric: (id) => ipcRenderer.invoke("ncm-lyric", id)'));
+ok('网易云入口在更多设置工具行（不放工具栏避免两行）', /id="ncm-open"/.test(html) && html.indexOf('id="reset"') < html.indexOf('id="ncm-open"') && html.indexOf('id="ncm-open"') < html.indexOf('id="ncm-input"'));
+ok('网易云译文有预览确认才写入', /function parseNcmId\(/.test(html) && /function parseNcmLyric\(/.test(html) && /id="ncm-preview"/.test(html) && /id="ncm-apply"/.test(html) && /ncmPending\.forEach\(h => \{ transOverrides\[h\.key\] = h\.text; \}\)/.test(html));
+ok('网易云译文对齐阈值 1.2s 且不静默写入', /bd <= 1\.2/.test(html) && /只存本机/.test(html) && /不预装任何译文/.test(html));
 inc('前端点击绑定 __win', ['window.__win.min()','window.__win.max()','window.__win.close()'].every(s=>html.includes(s)));
 ok('批量导入存文件本体', html.includes('storeAudio(f.name, f)'));
 

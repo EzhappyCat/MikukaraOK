@@ -55,6 +55,24 @@ ipcMain.on("win-min", () => { if(win && !win.isDestroyed()) win.minimize(); });
 ipcMain.on("win-max", () => { if(win && !win.isDestroyed()) win.isMaximized() ? win.unmaximize() : win.maximize(); });
 ipcMain.on("win-close", () => { if(win && !win.isDestroyed()) win.close(); });
 
+/* 网易云歌词代理：渲染进程 webSecurity 开启，直接 fetch 会被 CORS 拦。
+   安全边界：只接受纯数字歌曲 ID，URL 由主进程拼接、不接受前端传来的任意 URL，
+   避免被当作任意地址代理；只返回歌词所需字段，不带 Cookie / 凭证。 */
+ipcMain.handle("ncm-lyric", async (event, rawId) => {
+  const id = String(rawId == null ? "" : rawId).trim();
+  if(!/^\d{1,15}$/.test(id)) throw new Error("只接受数字歌曲 ID");
+  const url = `https://music.163.com/api/song/lyric?id=${id}&lv=1&kv=1&tv=-1`;
+  const res = await fetch(url, {
+    headers: { "Referer": "https://music.163.com/", "User-Agent": "Mozilla/5.0" }
+  });
+  if(!res.ok) throw new Error("网易云返回 HTTP " + res.status);
+  const data = await res.json();
+  return {
+    lrc: (data.lrc && data.lrc.lyric) || "",
+    tlyric: (data.tlyric && data.tlyric.lyric) || ""
+  };
+});
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1180,
