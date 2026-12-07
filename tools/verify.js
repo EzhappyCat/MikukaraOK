@@ -524,6 +524,16 @@ ok('歌词行文字居中（不贴左、右侧不留大片空白）', /\.line\{[
 ok('清除所有记录按钮存在且带说明文字 + 二次确认', html.includes('id="clear-all"') && /id="clear-all"[^>]*title="[^"]*不会被删除/.test(html) && /id="clear-all"[\s\S]{0,120}清除所有记录/.test(html) && /confirm\("确定清除所有记录吗/.test(html) && /confirm\("再确认一次/.test(html));
 ok('清除记录只清曲库与音视频 store，保留背景图', /function clearAllRecords/.test(html) && /clearStore\(AUDIO_STORE\), v = await clearStore\(VIDEO_STORE\)/.test(html) && !/clearStore\(BG_STORE\)/.test(html) && /library\.tracks = \[\]; library\.activeId = null/.test(html));
 ok('LRCLIB 搜索结果时长用分秒格式（与播放条一致）', /fmt\(\+d\.duration\)\.slice\(0,5\)/.test(html) && !/\$\{d\.duration\}s/.test(html));
+/* 冗余假名标注：真跑页面函数，确认假名标假名被隐藏、汉字注音保留 */
+const rrSrc = allJs.slice(allJs.indexOf('const KANA_ONLY ='), allJs.indexOf('function renderSegs'));
+const rrBox = {};
+require('vm').runInNewContext(rrSrc + '\nthis.redundantReading = redundantReading;', rrBox);
+const rr = rrBox.redundantReading;
+ok('假名标相同假名被判冗余（ま→ま）', rr('ま', 'ま') === true, String(rr('ま','ま')));
+ok('片假名与平假名同音也判冗余（マ→ま）', rr('マ', 'ま') === true, String(rr('マ','ま')));
+ok('汉字注音不判冗余（生→う）', rr('生', 'う') === false, String(rr('生','う')));
+ok('假名不同读音不判冗余（は→わ）', rr('は', 'わ') === false, String(rr('は','わ')));
+ok('两处渲染都用冗余判断过滤 rt', (allJs.match(/!redundantReading\(/g)||[]).length >= 2);
 ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 7);
 ok('B3 已无直接 input.click 的文件按钮', !/\$\("#(?:audio|lrc|syl|json|library|bg)-file"\)\.click\(\)/.test(html));
 ok('B3 启动时申请持久化存储', /requestPersistentStorage\(\);\s*\/\* 移动端/.test(html) && html.includes('navigator.storage.persist'));

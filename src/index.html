@@ -1178,6 +1178,16 @@ function segsOf(idx){
   if(!segCache[idx]) segCache[idx] = segment(lines[idx].text);
   return segCache[idx];
 }
+/* 冗余假名标注：原文已是假名、读音跟原文一模一样（如「ま」上标「ま」），显示时不画 rt。
+   只改显示、不动 dictionary / overrides 数据，随时可恢复；含汉字的段一律保留注音。 */
+const KANA_ONLY = /^[\u3040-\u30ff\u31f0-\u31ff\u30fc]+$/;
+function normalizeKana(s){
+  return String(s).replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+function redundantReading(text, reading){
+  if(!reading || !KANA_ONLY.test(text)) return false;
+  return normalizeKana(text) === normalizeKana(reading);
+}
 function renderSegs(segs, mode, lineIdx){
   const wrap = (s, i, inner) => `<span class="sg" data-l="${lineIdx}" data-i="${i}">${inner}</span>`;
   if(mode === "plain") return segs.map((s,i) => wrap(s,i, esc(s.text))).join("");
@@ -1185,7 +1195,7 @@ function renderSegs(segs, mode, lineIdx){
   if(mode === "romaji") return segs.map((s,i) => wrap(s,i,
     esc(s.reading ? toRomaji(s.reading) : (hasKanji(s.text) ? s.text : toRomaji(s.text)))
   )).join(" ");
-  return segs.map((s,i) => s.reading
+  return segs.map((s,i) => s.reading && !redundantReading(s.text, s.reading)
     ? `<ruby class="sg" data-l="${lineIdx}" data-i="${i}">${esc(s.text)}<rt>${esc(s.reading)}</rt></ruby>`
     : wrap(s,i, esc(s.text))).join("");
 }
@@ -1295,7 +1305,7 @@ function renderSylLine(i){
   // 逐字模式下也显示假名：把每个 syl 的字当独立段注音
   return tm + syl.map((s, k) => {
     const seg = segment(s.text)[0] || {text:s.text, reading:""};
-    const rt = seg.reading ? `<rt>${esc(seg.reading)}</rt>` : "";
+    const rt = seg.reading && !redundantReading(s.text, seg.reading) ? `<rt>${esc(seg.reading)}</rt>` : "";
     return `<ruby class="syl" data-i="${i}" data-s="${k}">${esc(s.text)}${rt}</ruby>`;
   }).join("");
 }
