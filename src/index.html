@@ -104,6 +104,10 @@ button.mini{padding:3px 8px;font-size:12px}
 button.danger{color:#ff9b8a;border-color:rgba(255,120,100,.45)}
 button.danger:hover{border-color:#ff7a64;background:rgba(255,100,80,.12)}
 input[type=text]{min-width:170px;cursor:text}
+/* 歌词工具栏：输入框先被压缩（保底 96px），其余按钮不缩；结果下拉保住标签宽度 */
+.lyrics-tools > button{flex:none}
+.lyrics-tools #q{flex:1 1 130px;min-width:96px;width:auto}
+.lyrics-tools .pick-wrap{flex:0 1 auto;min-width:150px}
 input[type=range]{accent-color:var(--accent);vertical-align:middle}
 .file{font-size:12px;color:var(--muted);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .banner{padding:9px 12px;border-radius:8px;font-size:13px;display:none}
@@ -230,14 +234,14 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
       <button id="pick-audio">选择本地音频 / 视频</button>
       <span class="file" id="audio-name">尚未选择 · 可直接把文件拖到窗口</span>
     </div>
-    <div class="row">
+    <div class="row lyrics-tools">
       <span class="lbl">歌词</span>
-      <button id="pick-syl" title="自动识别：逐字歌词（QRC / YRC / KRC / TTML / 增强 LRC / 逐字 JSON）或普通 .lrc">导入歌词</button>
+      <input type="text" id="q" placeholder="曲名" title="输入曲名后点「搜 LRCLIB 歌词」，导入歌曲时会自动填入">
+      <button id="search">搜 LRCLIB 歌词</button>
+      <button id="pick-syl" title="自动识别：逐字歌词（QRC / YRC / KRC / TTML / 增强 LRC / 逐字 JSON）或普通 .lrc">导入本地歌词</button>
       <button id="auto-reading" title="用离线词表给没有读音的词自动标注假名；已标注的不会被覆盖">自动注音</button>
-      <input type="text" id="q" placeholder="在线搜歌词：曲名">
-      <button id="search">搜 LRCLIB</button>
       <button id="compare" title="下拉自选一条 LRCLIB 歌词作基准，只标出文字差异，不改当前歌词">版本比对</button>
-      <button class="mini" id="compare-clear" title="清除比对标红（不改歌词）">清除标记</button>
+      <button id="compare-clear" title="清除比对标红（不改歌词）">清除标记</button>
       <div class="pick-wrap" id="candidates">
         <button class="mini pick-toggle" id="pick-toggle">选择匹配结果（按歌手 / 时长核对）…<span class="caret">▾</span></button>
         <div class="pick-pop" id="pick-pop">
@@ -281,7 +285,7 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
     </div>
     <div class="row">
       <span class="lbl">背景</span>
-      <button class="mini" id="bg-toggle" title="自定义背景图（仅存本机）">背景图 ▾</button>
+      <button id="bg-toggle" title="自定义背景图（仅存本机）">背景图 ▾</button>
       <div class="bg-extra" id="bg-extra" hidden>
         <button class="mini" id="bg-pick">选图</button>
         <button class="mini" id="bg-clear">清除</button>

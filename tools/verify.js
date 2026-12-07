@@ -27,7 +27,8 @@ const fixture = {
 const lines = fixtureLrc.split(/\r?\n/).filter(Boolean).map(l => l.replace(/^\[[^\]]*\]/, ''));
 ok('示例曲数据块已从源码移除', !/DEMO-DATA BEGIN|DEMO-DATA END|id="demo-lrc"|id="demo-seed"|window\.DEMO_SEED/.test(html));
 ok('「载入示例曲」按钮与处理函数已移除', !/id="use-builtin"/.test(html) && !/function loadBuiltin\(/.test(html));
-ok('空库引导明确指向导入与搜索歌词', html.includes('还没有曲目') && html.includes('导入 .lrc') && html.includes('搜 LRCLIB'));
+ok('空库引导明确指向导入与搜索歌词', html.includes('还没有曲目') && html.includes('导入本地歌词') && html.includes('搜 LRCLIB 歌词'));
+ok('导入媒体自动填曲名到搜索框（空框才填，input#q 保持不变）', (html.match(/if\(g\.title && !\$\("#q"\)\.value\) \$\("#q"\)\.value = g\.title;/g)||[]).length === 2 && /<input type="text" id="q"/.test(html));
 
 /* 4. 复用页面里的 toRomaji */
 const pure = allJs.slice(allJs.indexOf('const ROMA ='), allJs.indexOf('/* ---------- LRC ----------'));
@@ -359,7 +360,7 @@ ok('QRC 解析出 1 行 2 字（毫秒→秒）', qrc && qrc.length === 1 && qrc
 
 
 /* 增量10-a：自定义背景图 */
-ok('背景图折叠按钮存在且在最底部', /<button class="mini" id="bg-toggle"/.test(html) && /点词改读音 · 翻译模式下点译文可改（均存本地）<\/span>\s*<\/div>\s*<div class="row">\s*<span class="lbl">背景<\/span>/.test(html));
+ok('背景图折叠按钮存在且在最底部', /<button id="bg-toggle"/.test(html) && /点词改读音 · 翻译模式下点译文可改（均存本地）<\/span>\s*<\/div>\s*<div class="row">\s*<span class="lbl">背景<\/span>/.test(html));
 ok('背景效果固定全局毛玻璃（无暗化/磨砂档按钮）', !html.includes('data-e="cover"') && !html.includes('data-e="blur"') && !html.includes('data-e="glass-all"') && /data-bg="glass-all"/.test(html) && !html.includes('id="bg-name"'));
 ok('背景文件输入仅图片', /id="bg-file" accept="image\/\*"/.test(html));
 ok('背景 blob 存 IndexedDB 版本3', /indexedDB\.open\(AUDIO_DB, 3\)/.test(html) && /const BG_STORE = "bg"/.test(html) && /createObjectStore\(BG_STORE\)/.test(html));
