@@ -364,7 +364,8 @@ ok('QRC 解析出 1 行 2 字（毫秒→秒）', qrc && qrc.length === 1 && qrc
 
 
 /* 增量10-a：自定义背景图 */
-ok('背景图折叠按钮存在且在最底部', /<button id="bg-toggle"/.test(html) && /点词改读音 · 翻译模式下点译文可改（均存本地）<\/span>\s*<\/div>\s*<div class="row">\s*<span class="lbl">背景<\/span>/.test(html));
+ok('更多设置三行按钮统一 mini 样式', /<button class="mini" id="export"/.test(html) && /<button class="mini" id="import"/.test(html) && /<button class="mini" id="clear-auto"/.test(html) && /<button class="mini" id="reset"/.test(html) && /<button class="mini" id="bg-toggle"/.test(html) && /<button id="clear-all" class="mini danger"/.test(html) && /<button class="mini" id="export-library"/.test(html) && /<button class="mini" id="import-library"/.test(html));
+ok('背景图折叠按钮存在且在最底部', /<button class="mini" id="bg-toggle"/.test(html) && /点词改读音 · 翻译模式下点译文可改（均存本地）<\/span>\s*<\/div>\s*<div class="row">\s*<span class="lbl">背景<\/span>/.test(html));
 ok('背景效果固定全局毛玻璃（无暗化/磨砂档按钮）', !html.includes('data-e="cover"') && !html.includes('data-e="blur"') && !html.includes('data-e="glass-all"') && /data-bg="glass-all"/.test(html) && !html.includes('id="bg-name"'));
 ok('背景文件输入仅图片', /id="bg-file" accept="image\/\*"/.test(html));
 ok('背景 blob 存 IndexedDB 版本3', /indexedDB\.open\(AUDIO_DB, 3\)/.test(html) && /const BG_STORE = "bg"/.test(html) && /createObjectStore\(BG_STORE\)/.test(html));

@@ -279,15 +279,15 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
     <div class="more-body" id="more-body" hidden>
     <div class="row">
       <span class="lbl">工具</span>
-      <button id="export">导出我的注音 / 微调</button>
-      <button id="import">导入</button>
-      <button id="clear-auto" title="只撤掉自动注音补进去的假名；你手动改过 / 删过的和内置底表都保留">清除自动注音</button>
-      <button id="reset">清除我的修正</button>
+      <button class="mini" id="export">导出我的注音 / 微调</button>
+      <button class="mini" id="import">导入</button>
+      <button class="mini" id="clear-auto" title="只撤掉自动注音补进去的假名；你手动改过 / 删过的和内置底表都保留">清除自动注音</button>
+      <button class="mini" id="reset">清除我的修正</button>
       <span class="sub">点词改读音 · 翻译模式下点译文可改（均存本地）</span>
     </div>
     <div class="row">
       <span class="lbl">背景</span>
-      <button id="bg-toggle" title="自定义背景图（仅存本机）">背景图 ▾</button>
+      <button class="mini" id="bg-toggle" title="自定义背景图（仅存本机）">背景图 ▾</button>
       <div class="bg-extra" id="bg-extra" hidden>
         <button class="mini" id="bg-pick">选图</button>
         <button class="mini" id="bg-clear">清除</button>
@@ -303,9 +303,9 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
     </div>
     <div class="row">
       <span class="lbl">备份</span>
-      <button id="clear-all" class="danger" title="清空本机曲库记录和数据库里的音视频副本，不可撤销。你磁盘上的原始音频 / 视频文件不会被删除，背景图和设置也会保留。">清除所有记录</button>
-      <button id="export-library" title="导出整库：曲目、歌词、读音/译文修正、时间微调、设置与背景图">导出全库备份</button>
-      <button id="import-library" title="用全库备份覆盖当前曲库（不可撤销）">导入全库备份</button>
+      <button id="clear-all" class="mini danger" title="清空本机曲库记录和数据库里的音视频副本，不可撤销。你磁盘上的原始音频 / 视频文件不会被删除，背景图和设置也会保留。">清除所有记录</button>
+      <button class="mini" id="export-library" title="导出整库：曲目、歌词、读音/译文修正、时间微调、设置与背景图">导出全库备份</button>
+      <button class="mini" id="import-library" title="用全库备份覆盖当前曲库（不可撤销）">导入全库备份</button>
       <span class="sub">清除只删本机记录与数据库副本，不删你的原始文件；备份不含音视频本体</span>
     </div>
     </div><!-- /more-body -->
