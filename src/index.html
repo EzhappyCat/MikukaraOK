@@ -232,8 +232,7 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
     </div>
     <div class="row">
       <span class="lbl">歌词</span>
-      <button id="pick-lrc">导入 .lrc</button>
-      <button id="pick-syl" title="导入 QRC / YRC / KRC / TTML / 增强LRC 等真逐字歌词">导入逐字歌词</button>
+      <button id="pick-syl" title="自动识别：逐字歌词（QRC / YRC / KRC / TTML / 增强 LRC / 逐字 JSON）或普通 .lrc">导入歌词</button>
       <button id="auto-reading" title="用离线词表给没有读音的词自动标注假名；已标注的不会被覆盖">自动注音</button>
       <input type="text" id="q" placeholder="在线搜歌词：曲名">
       <button id="search">搜 LRCLIB</button>
@@ -982,20 +981,11 @@ function parseSyllableFile(text, dur){
   if(!lines2 || !lines2.some(l=>l.syl && l.syl.length)) return null;
   return {lines:lines2, kind};
 }
-function importSyllableFile(file){
-  const r = new FileReader();
-  r.onload = () => {
-    const parsed = parseSyllableFile(r.result, duration);
-    if(!parsed){
-      banner("没识别到真逐字数据。支持：增强LRC（行内 <mm:ss.xx>）、QRC、YRC、TTML、带 syl 的 JSON。加密的 KRC 请先转成明文。", "err");
-      return;
-    }
-    /* 与 setLyrics 对称：换歌词就换词典，绝不沿用上一首的读音修正与自动注音记录 */
-    dictionary = COMMON_DICT; translationTable = {}; autoAdded = [];
-    setLyricsWithSyl(parsed.lines, duration, guessFromFile(file.name).title, "");
-    banner(`已导入 <b>${parsed.kind}</b>：${parsed.lines.length} 行，其中 ${parsed.lines.filter(l=>l.syl).length} 行有字级时间。播放时会逐字填充。`);
-  };
-  r.readAsText(file, "utf-8");
+function applySyllable(parsed, title){
+  /* 与 setLyrics 对称：换歌词就换词典，绝不沿用上一首的读音修正与自动注音记录 */
+  dictionary = COMMON_DICT; translationTable = {}; autoAdded = [];
+  setLyricsWithSyl(parsed.lines, duration, title, "");
+  banner(`已导入 <b>${parsed.kind}</b>：${parsed.lines.length} 行，其中 ${parsed.lines.filter(l=>l.syl).length} 行有字级时间。播放时会逐字填充。`);
 }
 function setLyricsWithSyl(parsedLines, dur, title, artist){
   lines = parsedLines; duration = dur || duration; T.duration = duration;
@@ -2025,17 +2015,23 @@ $("#audio-file").onchange = e => {
   else attachAudio(arr[0]);
   e.target.value = "";
 };
-$("#pick-lrc").onclick = () => pickFile("#lrc-file");
-$("#lrc-file").onchange = e => {
-  const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload = () => { setLyrics(r.result, duration, guessFromFile(f.name).title, ""); banner("已导入本地 LRC。该来源通常不含注音，可点词补，或把读音表导入。"); };
-  r.readAsText(f, "utf-8");
-};
+/* 导入歌词：一个入口自动识别。先试真逐字（QRC/YRC/KRC/TTML/增强 LRC/逐字 JSON），
+   识别不到再回退普通行级 LRC；两种格式用户不必自己分辨。 */
 $("#pick-syl").onclick = () => pickFile("#syl-file");
 $("#syl-file").onchange = e => {
   const f = e.target.files[0]; if(!f) return;
-  importSyllableFile(f); e.target.value = "";
+  const r = new FileReader();
+  r.onload = () => {
+    const text = r.result, title = guessFromFile(f.name).title;
+    const parsed = parseSyllableFile(text, duration);
+    if(parsed) applySyllable(parsed, title);
+    else{
+      setLyrics(text, duration, title, "");
+      banner("已导入普通 LRC（行级）。该来源通常不含注音，可点词补，或点「自动注音」。");
+    }
+  };
+  r.readAsText(f, "utf-8");
+  e.target.value = "";
 };
 $("#auto-reading").onclick = autoAnnotate;
 $("#search").onclick = searchLRCLIB;

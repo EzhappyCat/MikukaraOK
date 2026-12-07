@@ -332,7 +332,7 @@ if(PACKED_ASAR){
 ok('词表脚本仅本地引用', /<script src="reading-dict\.js"><\/script>/.test(html));
 ok('词表文件存在且非空', fs.existsSync(path.join(ROOT,'src','reading-dict.js')) && fs.statSync(path.join(ROOT,'src','reading-dict.js')).size > 1000000);
 ok('自动注音按钮存在并绑定', /id="auto-reading"/.test(html) && /\$\("#auto-reading"\)\.onclick = autoAnnotate/.test(html));
-ok('逐字导入按钮存在并绑定', /id="pick-syl"/.test(html) && /\$\("#syl-file"\)\.onchange/.test(html));
+ok('导入歌词单一入口：先逐字后行级自动识别', /id="pick-syl"/.test(html) && /id="import-local-lyrics"/.test(html) === false && /\$\("#syl-file"\)\.onchange/.test(html) && /const parsed = parseSyllableFile\(text, duration\)/.test(html) && /if\(parsed\) applySyllable\(parsed, title\)/.test(html) && /setLyrics\(text, duration, title, ""\)/.test(html));
 ok('词表懒加载：DecompressionStream 解压 gzip', /DecompressionStream\("gzip"\)/.test(html) && /atob\(b64\)/.test(html));
 ok('自动注音只填空不覆盖(碰过跳过)', /hasOwnProperty\.call\(overrides, hit\) && !dictionary\[hit\] && KANJI_RE\.test\(hit\)/.test(html));
 ok('自动注音整行最长匹配（非先切单字）', /const cand = byFirst\[text\[i\]\]/.test(html) && /text\.startsWith\((?:k|cand\[j\]), i\)/.test(html));
@@ -536,7 +536,7 @@ ok('片假名与平假名同音也判冗余（マ→ま）', rr('マ', 'ま') ==
 ok('汉字注音不判冗余（生→う）', rr('生', 'う') === false, String(rr('生','う')));
 ok('假名不同读音不判冗余（は→わ）', rr('は', 'わ') === false, String(rr('は','わ')));
 ok('两处渲染都用冗余判断过滤 rt', (allJs.match(/!redundantReading\(/g)||[]).length >= 2);
-ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 7);
+ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 6);
 ok('B3 已无直接 input.click 的文件按钮', !/\$\("#(?:audio|lrc|syl|json|library|bg)-file"\)\.click\(\)/.test(html));
 ok('B3 启动时申请持久化存储', /requestPersistentStorage\(\);\s*\/\* 移动端/.test(html) && html.includes('navigator.storage.persist'));
 ok('B3 原生媒体桥 update / position / stop', html.includes('window.__mobile.mediaUpdate({') && html.includes('window.__mobile.mediaPosition(t)') && html.includes('window.__mobile.mediaStop()') && html.includes('now - __lastMobilePush > 5000'));
