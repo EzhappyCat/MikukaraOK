@@ -97,7 +97,7 @@ ok('加密封包检测', /ENCRYPTED\.test\(file\.name\)/.test(html));
 ok('LRCLIB 客户端标识头', /X-User-Agent/.test(html));
 ok('429 限流处理', /status === 429/.test(html));
 ok('循环当前句不按倍速换算', /settings\.loop && t >= lineEnd\(i\)/.test(html));
-ok('导出 JSON 不含歌词正文', /note:"仅含用户读音 \/ 译文修正与句级时间微调，不含歌词正文"/.test(html));
+ok('全库备份说明明确含歌词与修正、不含音视频本体', html.includes('note: "全库备份：含歌词、读音/译文修正、时间微调、设置和背景图；不含音视频本体'));
 ok('源码不含 DEMO-DATA 版权区块', !/DEMO-DATA BEGIN/.test(html) && !/DEMO-DATA END/.test(html));
 ok('默认音量 50%', /volume:\s*0\.5/.test(html) && /id="vol"[^>]*value="0\.5"/.test(html));
 ok('音量应用到 audio 元素', /audio\.volume = settings\.volume/.test(html));
@@ -128,8 +128,8 @@ ok('badge 显示名与按钮文案同步', /ruby:"原文 \+ 假名",trans:"原�
 ok('翻译模式渲染函数存在', /function transOf\(i\)/.test(html) && /settings\.mode === "trans"/.test(html));
 ok('译文修正以时间戳为 key（不含歌词正文）', /lines\[i\]\.t\*100/.test(html) && /transOverrides\[key\]/.test(html));
 ok('译文修正参与持久化', /localStorage\.setItem\(STORE_KEY, JSON\.stringify\(library\)\)/.test(html) && /Object\.assign\(activeTrack, \{overrides, transOverrides, timing/.test(html));
-ok('译文修正参与导出', /transOverrides, timing, settings\}/.test(html));
-ok('译文修正参与导入与清除', /if\(d\.transOverrides\)/.test(html) && /transOverrides = \{\}; timing = \{\}/.test(html));
+ok('译文修正随全库备份导出（整库 JSON 快照）', /library: JSON\.parse\(JSON\.stringify\(library\)\)/.test(html) && /transOverrides:\{\}/.test(html) && /timing:\{\}/.test(html));
+ok('译文修正随全库备份恢复与清除', /全库备份/.test(html) && /transOverrides = Object\.assign\(\{\}, t\.transOverrides \|\| \{\}\)/.test(html) && /transOverrides = \{\}; timing = \{\}/.test(html));
 const uniqLines = [...new Set(lines)];
 const missingTr = uniqLines.filter(l => !fixture.trans || !fixture.trans[l]);
 ok(`测试夹具 ${uniqLines.length} 条唯一句都有译文`, missingTr.length === 0, missingTr.slice(0, 5).join(' | '));
@@ -364,8 +364,8 @@ ok('QRC 解析出 1 行 2 字（毫秒→秒）', qrc && qrc.length === 1 && qrc
 
 
 /* 增量10-a：自定义背景图 */
-ok('更多设置三行按钮统一 mini 样式', /<button class="mini" id="export"/.test(html) && /<button class="mini" id="import"/.test(html) && /<button class="mini" id="clear-auto"/.test(html) && /<button class="mini" id="reset"/.test(html) && /<button class="mini" id="bg-toggle"/.test(html) && /<button id="clear-all" class="mini danger"/.test(html) && /<button class="mini" id="export-library"/.test(html) && /<button class="mini" id="import-library"/.test(html));
-ok('背景图折叠按钮存在且在最底部', /<button class="mini" id="bg-toggle"/.test(html) && /点词改读音 · 翻译模式下点译文可改（均存本地）<\/span>\s*<\/div>\s*<div class="row">\s*<span class="lbl">背景<\/span>/.test(html));
+ok('工具行常驻普通大小（不再折叠、不再 mini）', /<button id="compare"/.test(html) && /<button id="compare-clear"/.test(html) && /<button id="reset"/.test(html) && /<button id="clear-all" class="danger"/.test(html) && /<button id="export-library"/.test(html) && /<button id="import-library"/.test(html) && !/id="more-head"/.test(html) && !/id="export"/.test(html) && !/id="import"/.test(html));
+ok('背景图折叠按钮存在于工具行之后的独立行', /<button id="bg-toggle"/.test(html) && /<\/button>\s*<\/div>\s*<div class="row">\s*<span class="lbl">背景<\/span>/.test(html));
 ok('背景效果固定全局毛玻璃（无暗化/磨砂档按钮）', !html.includes('data-e="cover"') && !html.includes('data-e="blur"') && !html.includes('data-e="glass-all"') && /data-bg="glass-all"/.test(html) && !html.includes('id="bg-name"'));
 ok('背景文件输入仅图片', /id="bg-file" accept="image\/\*"/.test(html));
 ok('背景 blob 存 IndexedDB 版本3', /indexedDB\.open\(AUDIO_DB, 3\)/.test(html) && /const BG_STORE = "bg"/.test(html) && /createObjectStore\(BG_STORE\)/.test(html));
@@ -433,9 +433,10 @@ inc('preload 桥接最小 API', ['contextBridge.exposeInMainWorld("__win"','ipcR
 /* 网易云拉译文：受限代理 + 预览确认 + 不静默写入 */
 ok('主进程网易云代理只接受数字 ID 且 URL 固定', /ipcMain\.handle\("ncm-lyric"/.test(mjs) && /\^\\d\{1,15\}\$/.test(mjs) && /https:\/\/music\.163\.com\/api\/song\/lyric\?id=\$\{id\}/.test(mjs) && !/ipcMain\.handle\("ncm-lyric"[\s\S]{0,500}fetch\(url[^)]*method:\s*"POST"/.test(mjs));
 inc('preload 暴露 fetchNcmLyric', prl.includes('fetchNcmLyric: (id) => ipcRenderer.invoke("ncm-lyric", id)'));
-ok('网易云入口在更多设置工具行（不放工具栏避免两行）', /id="ncm-open"/.test(html) && html.indexOf('id="reset"') < html.indexOf('id="ncm-open"') && html.indexOf('id="ncm-open"') < html.indexOf('id="ncm-input"'));
-ok('网易云译文有预览确认才写入', /function parseNcmId\(/.test(html) && /function parseNcmLyric\(/.test(html) && /id="ncm-preview"/.test(html) && /id="ncm-apply"/.test(html) && /ncmPending\.forEach\(h => \{ transOverrides\[h\.key\] = h\.text; \}\)/.test(html));
-ok('网易云译文对齐阈值 1.2s 且不静默写入', /bd <= 1\.2/.test(html) && /只存本机/.test(html) && /不预装任何译文/.test(html));
+ok('在线歌词入口在歌词行（弹窗承载）', /id="online-open"/.test(html) && html.indexOf('id="online-open"') < html.indexOf('id="ncm-input"') && /\$\("#online-open"\)\.onclick/.test(html));
+ok('在线歌词支持网易云+QQ 自动识别', /function detectOnlinePlatform\(/.test(html) && /function parseQqMid\(/.test(html) && /fetchQqLyric/.test(html) && /ipcMain\.handle\("qq-lyric"/.test(mjs) && /\^\[0-9a-zA-Z\]\{14\}\$/.test(mjs));
+ok('在线歌词一次导入原词+译文，预览确认才写入', /function parseNcmId\(/.test(html) && /function parseNcmLyric\(/.test(html) && /id="ncm-preview"/.test(html) && /id="ncm-apply"/.test(html) && /setLyrics\(p\.lrc, p\.dur/.test(html) && /p\.hits\.forEach\(h => \{ transOverrides\[h\.key\] = h\.text; \}\)/.test(html));
+ok('在线歌词译文对齐阈值 1.2s 且只存本机不预装', /bd <= 1\.2/.test(html) && /只存本机/.test(html) && /不预装任何歌词或译文/.test(html));
 inc('前端点击绑定 __win', ['window.__win.min()','window.__win.max()','window.__win.close()'].every(s=>html.includes(s)));
 ok('批量导入存文件本体', html.includes('storeAudio(f.name, f)'));
 
@@ -491,8 +492,8 @@ try{
 }catch(e){ ok('B1 快照函数实跑', false, e.message); }
 
 /* ---------- B2：歌词版本比对（下拉自选基准，只标红不改） ---------- */
-ok('B2 版本比对入口存在且无「采用」按钮', html.includes('id="compare"') && html.includes('>版本比对<') && html.includes('id="compare-clear"') && !html.includes('采用'));
-ok('B2 候选面板按模式分流', html.includes('let pickMode = "lyrics"') && html.includes('if(pickMode === "compare") compareWithCandidate(id); else chooseCandidate(id);'));
+ok('B2 版本比对入口存在且无「采用」按钮', html.includes('id="compare"') && html.includes('>歌词版本对比<') && html.includes('id="compare-clear"') && html.includes('>清除对比标记<') && !html.includes('采用'));
+ok('B2 候选面板按模式分流（弹窗内点选）', html.includes('let pickMode = "lyrics"') && /if\(pickMode === "compare"\)\{ closeLrclib\(\); compareWithCandidate\(id\); \}/.test(html) && /else \{ closeLrclib\(\); chooseCandidate\(id\); \}/.test(html));
 ok('B2 比对按当前曲目名+歌手检索', html.includes('track_name=') && html.includes('&artist_name=') && html.includes('pickMode = "compare"'));
 ok('B2 比对取基准歌词不调用 setLyrics', !/async function compareWithCandidate[\s\S]{0,2500}setLyrics\(/.test(html));
 ok('B2 断网/取数失败明确提示', html.includes('版本比对失败：') && html.includes('无法连接 LRCLIB 时请检查网络'));
@@ -537,8 +538,8 @@ ok('歌词行文字居中（不贴左、右侧不留大片空白）', /\.line\{[
 ok('清除所有记录按钮存在且带说明文字 + 二次确认', html.includes('id="clear-all"') && /id="clear-all"[^>]*title="[^"]*不会被删除/.test(html) && /id="clear-all"[\s\S]{0,120}清除所有记录/.test(html) && /confirm\("确定清除所有记录吗/.test(html) && /confirm\("再确认一次/.test(html));
 ok('清除记录只清曲库与音视频 store，保留背景图', /function clearAllRecords/.test(html) && /clearStore\(AUDIO_STORE\), v = await clearStore\(VIDEO_STORE\)/.test(html) && !/clearStore\(BG_STORE\)/.test(html) && /library\.tracks = \[\]; library\.activeId = null/.test(html));
 ok('LRCLIB 搜索结果时长用分秒格式（与播放条一致）', /fmt\(\+d\.duration\)\.slice\(0,5\)/.test(html) && !/\$\{d\.duration\}s/.test(html));
-ok('工具/背景/备份三行默认收进「更多设置」折叠区', html.includes('id="more-head"') && /<div class="more-body" id="more-body" hidden>/.test(html) && /<\/div>\s*<!-- \/more-body -->/.test(html) && /\$\("#more-head"\)\.onclick/.test(html));
-ok('折叠区展开/收起重算自适应（消除右侧滚动条）', (html.match(/\$\("#more-head"\)\.onclick = \(\) => \{[\s\S]{0,300}?scheduleFit\(\);/g)||[]).length === 1 && (html.match(/\$\("#bg-toggle"\)\.onclick = \(\) => \{[\s\S]{0,300}?scheduleFit\(\);/g)||[]).length === 1);
+ok('更多设置折叠已撤，工具/背景两行常驻', !html.includes('id="more-head"') && !html.includes('id="more-body"') && /<span class="lbl">工具<\/span>/.test(html) && /<span class="lbl">背景<\/span>/.test(html));
+ok('背景二级展开仍重算自适应（消除右侧滚动条）', (html.match(/\$\("#bg-toggle"\)\.onclick = \(\) => \{[\s\S]{0,300}?scheduleFit\(\);/g)||[]).length === 1);
 /* 冗余假名标注：真跑页面函数，确认假名标假名被隐藏、汉字注音保留 */
 const rrSrc = allJs.slice(allJs.indexOf('const KANA_ONLY ='), allJs.indexOf('function renderSegs'));
 const rrBox = {};
@@ -549,7 +550,7 @@ ok('片假名与平假名同音也判冗余（マ→ま）', rr('マ', 'ま') ==
 ok('汉字注音不判冗余（生→う）', rr('生', 'う') === false, String(rr('生','う')));
 ok('假名不同读音不判冗余（は→わ）', rr('は', 'わ') === false, String(rr('は','わ')));
 ok('两处渲染都用冗余判断过滤 rt', (allJs.match(/!redundantReading\(/g)||[]).length >= 2);
-ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 6);
+ok('B3 文件选择统一走 SAF 桥接入口', html.includes('function pickFile(sel)') && html.includes('window.__mobile.pickFile(sel)') && (html.match(/pickFile\("#/g)||[]).length >= 5);
 ok('B3 已无直接 input.click 的文件按钮', !/\$\("#(?:audio|lrc|syl|json|library|bg)-file"\)\.click\(\)/.test(html));
 ok('B3 启动时申请持久化存储', /requestPersistentStorage\(\);\s*\/\* 移动端/.test(html) && html.includes('navigator.storage.persist'));
 ok('B3 原生媒体桥 update / position / stop', html.includes('window.__mobile.mediaUpdate({') && html.includes('window.__mobile.mediaPosition(t)') && html.includes('window.__mobile.mediaStop()') && html.includes('now - __lastMobilePush > 5000'));

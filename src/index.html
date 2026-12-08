@@ -238,19 +238,11 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
     </div>
     <div class="row lyrics-tools">
       <span class="lbl">歌词</span>
-      <input type="text" id="q" placeholder="曲名" title="输入曲名后点「搜 LRCLIB 歌词」，导入歌曲时会自动填入">
-      <button id="search">搜 LRCLIB 歌词</button>
+      <button id="online-open" title="贴网易云 / QQ 音乐歌曲链接或 ID，一次导入原词和译文">导入在线歌词</button>
+      <button id="lrclib-open" title="搜索 LRCLIB 开放歌词库，选一条载入">导入 LRCLIB 歌词</button>
       <button id="pick-syl" title="自动识别：逐字歌词（QRC / YRC / KRC / TTML / 增强 LRC / 逐字 JSON）或普通 .lrc">导入本地歌词</button>
-      <button id="auto-reading" title="用离线词表给没有读音的词自动标注假名；已标注的不会被覆盖">自动注音</button>
-      <button id="compare" title="下拉自选一条 LRCLIB 歌词作基准，只标出文字差异，不改当前歌词">版本比对</button>
-      <button id="compare-clear" title="清除比对标红（不改歌词）">清除标记</button>
-      <div class="pick-wrap" id="candidates">
-        <button class="mini pick-toggle" id="pick-toggle">选择匹配结果（按歌手 / 时长核对）…<span class="caret">▾</span></button>
-        <div class="pick-pop" id="pick-pop">
-          <input type="text" class="pick-search" id="pick-search" placeholder="过滤：曲名 / 歌手 / 时长…">
-          <div class="pick-items" id="pick-items"></div>
-        </div>
-      </div>
+      <button id="auto-reading" title="用离线词表给没有读音的词自动标注假名；已标注的不会被覆盖">一键自动注音</button>
+      <button id="clear-auto" title="只撤掉自动注音补进去的假名；你手动改过 / 删过的和内置底表都保留">清除自动注音</button>
     </div>
     <div class="row">
       <span class="lbl">速度</span>
@@ -273,22 +265,18 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
         <button class="disp" data-m="romaji">仅罗马音</button>
       </div>
     </div>
-    <div class="more-head" id="more-head">
-      <span class="lbl">更多设置</span><span class="sub">工具 / 背景 / 备份（点开）</span>
-    </div>
-    <div class="more-body" id="more-body" hidden>
     <div class="row">
       <span class="lbl">工具</span>
-      <button class="mini" id="export">导出我的注音 / 微调</button>
-      <button class="mini" id="import">导入</button>
-      <button class="mini" id="clear-auto" title="只撤掉自动注音补进去的假名；你手动改过 / 删过的和内置底表都保留">清除自动注音</button>
-      <button class="mini" id="reset">清除我的修正</button>
-      <button class="mini" id="ncm-open" title="贴入网易云歌曲 ID 或链接，拉取译文按时间对齐到当前歌词；只存本机">网易云译文</button>
-      <span class="sub">点词改读音 · 翻译模式下点译文可改（均存本地）</span>
+      <button id="compare" title="自选一条 LRCLIB 歌词作基准，只标出文字差异，不改当前歌词">歌词版本对比</button>
+      <button id="compare-clear" title="清除比对标红（不改歌词）">清除对比标记</button>
+      <button id="reset" title="清除所有手动改过的读音、译文和时间微调">清除本地修正</button>
+      <button id="clear-all" class="danger" title="清空本机曲库记录和数据库里的音视频副本，不可撤销。你磁盘上的原始音频 / 视频文件不会被删除，背景图和设置也会保留。">清除所有记录</button>
+      <button id="export-library" title="导出整库：曲目、歌词、读音/译文修正、时间微调、设置与背景图">导出全库备份</button>
+      <button id="import-library" title="用全库备份覆盖当前曲库（不可撤销）">导入全库备份</button>
     </div>
     <div class="row">
       <span class="lbl">背景</span>
-      <button class="mini" id="bg-toggle" title="自定义背景图（仅存本机）">背景图 ▾</button>
+      <button id="bg-toggle" title="自定义背景图（仅存本机）">背景图 ▾</button>
       <div class="bg-extra" id="bg-extra" hidden>
         <button class="mini" id="bg-pick">选图</button>
         <button class="mini" id="bg-clear">清除</button>
@@ -302,14 +290,6 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
         <button class="mini bg-gblur" data-g="2" title="面板毛玻璃：强">强</button>
       </div>
     </div>
-    <div class="row">
-      <span class="lbl">备份</span>
-      <button id="clear-all" class="mini danger" title="清空本机曲库记录和数据库里的音视频副本，不可撤销。你磁盘上的原始音频 / 视频文件不会被删除，背景图和设置也会保留。">清除所有记录</button>
-      <button class="mini" id="export-library" title="导出整库：曲目、歌词、读音/译文修正、时间微调、设置与背景图">导出全库备份</button>
-      <button class="mini" id="import-library" title="用全库备份覆盖当前曲库（不可撤销）">导入全库备份</button>
-      <span class="sub">清除只删本机记录与数据库副本，不删你的原始文件；备份不含音视频本体</span>
-    </div>
-    </div><!-- /more-body -->
   </section>
 
   <section class="panel video-panel" id="video-panel">
@@ -369,17 +349,38 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
   </div>
 </div>
 
+<div class="mask hidden" id="lrclib-mask">
+  <div class="dialog" style="width:min(600px,94vw)">
+    <h2 id="lrclib-title">导入 LRCLIB 歌词</h2>
+    <div class="tip" id="lrclib-tip">输入曲名搜索 LRCLIB 开放歌词库。同名异曲和翻唱很多，请按 <b>歌手 + 时长</b> 核对后再点选。</div>    <div class="row" style="flex-wrap:nowrap">
+      <input type="text" id="q" placeholder="曲名，例如：初音ミク" title="输入曲名后点搜索；导入歌曲时会自动填入" style="flex:1;min-width:0;width:auto">
+      <button id="search">搜索</button>
+    </div>
+    <div class="pick-wrap" id="candidates" style="display:none">
+      <button class="mini pick-toggle" id="pick-toggle">选择匹配结果（按歌手 / 时长核对）…<span class="caret">▾</span></button>
+      <div class="pick-pop" id="pick-pop" style="position:static;width:100%;display:flex;box-shadow:none">
+        <input type="text" class="pick-search" id="pick-search" placeholder="过滤：曲名 / 歌手 / 时长…">
+        <div class="pick-items" id="pick-items"></div>
+      </div>
+    </div>
+    <div class="tip" id="lrclib-status"></div>
+    <div class="row" style="justify-content:flex-end">
+      <button id="lrclib-cancel">取消</button>
+    </div>
+  </div>
+</div>
+
 <div class="mask hidden" id="ncm-mask">
   <div class="dialog" style="width:min(560px,94vw)">
-    <h2>从网易云拉译文</h2>
-    <div class="tip">贴入歌曲 ID 或完整链接（如 https://music.163.com/song?id=27571440）。按时间对齐到当前歌词，预览确认后才写入；译文只存本机，软件不预装任何译文。</div>
-    <input id="ncm-input" placeholder="数字 ID 或网易云歌曲链接">
+    <h2>导入在线歌词</h2>
+    <div class="tip">贴入网易云 / QQ 音乐的歌曲链接或 ID，自动识别平台。一次导入<b>原词 + 译文</b>，替换当前歌词；先预览确认才写入，全部只存本机，软件不预装任何歌词或译文。<br>⚠️ 网易云稳定可用；QQ 接口常需登录态，可能拉不到，此时请换网易云链接。</div>
+    <input id="ncm-input" placeholder="网易云 / QQ 音乐链接或歌曲 ID">
     <div class="tip" id="ncm-status"></div>
     <div id="ncm-preview" style="max-height:280px;overflow:auto;font-size:13px"></div>
     <div class="row" style="justify-content:flex-end">
       <button id="ncm-cancel">取消</button>
       <button id="ncm-fetch">拉取并预览</button>
-      <button id="ncm-apply" class="primary" hidden>确认写入</button>
+      <button id="ncm-apply" class="primary" hidden>确认导入</button>
     </div>
   </div>
 </div>
@@ -387,7 +388,6 @@ ruby rt{font-size:.45em;color:var(--accent);font-weight:400;letter-spacing:.02em
 <input type="file" id="audio-file" accept="audio/*,video/*,.flac,.mp3,.m4a,.ogg,.wav,.mkv,.m4v,.mov" multiple hidden>
 <input type="file" id="lrc-file" accept=".lrc,.txt" hidden>
 <input type="file" id="syl-file" accept=".lrc,.qrc,.yrc,.ttml,.krc,.xml,.json,.txt" hidden>
-<input type="file" id="json-file" accept=".json" hidden>
 <input type="file" id="library-file" accept=".json,application/json" hidden>
 <input type="file" id="bg-file" accept="image/*" hidden>
 <audio id="audio" preload="metadata"></audio>
@@ -2078,21 +2078,32 @@ $("#syl-file").onchange = e => {
   e.target.value = "";
 };
 $("#auto-reading").onclick = autoAnnotate;
-$("#search").onclick = searchLRCLIB;
-$("#compare").onclick = searchForCompare;
+/* LRCLIB / 版本比对共用一个弹窗：导入歌词或选基准条目都在这里完成 */
+function openLrclib(mode){
+  const m = mode || "lyrics";
+  $("#lrclib-title").textContent = (m === "compare") ? "歌词版本对比" : "导入 LRCLIB 歌词";
+  $("#lrclib-tip").innerHTML = (m === "compare")
+    ? "搜索一条 LRCLIB 歌词作基准；点选后只标出<b>文字差异</b>，<b>不改当前歌词</b>。"
+    : "输入曲名搜索 LRCLIB 开放歌词库。同名异曲和翻唱很多，请按 <b>歌手 + 时长</b> 核对后再点选。";
+  $("#lrclib-status").textContent = "";
+  $("#lrclib-mask").classList.remove("hidden");
+  if(m === "compare"){ searchForCompare(); }
+  else { $("#q").focus(); }
+}
+function closeLrclib(){ $("#lrclib-mask").classList.add("hidden"); closePick(); }
+$("#lrclib-open").onclick = () => openLrclib("lyrics");
+$("#compare").onclick = () => openLrclib("compare");
+$("#lrclib-cancel").onclick = closeLrclib;
+$("#lrclib-mask").addEventListener("contextmenu", e => { e.preventDefault(); closeLrclib(); });
 $("#compare-clear").onclick = clearCompare;
+$("#search").onclick = searchLRCLIB;
 $("#q").onkeydown = e => { if(e.key === "Enter") searchLRCLIB(); };
 $("#candidates").addEventListener("click", e => {
-  if(e.target.closest("#pick-toggle")){
-    const p = $("#pick-pop");
-    if(p && p.classList.contains("open")) closePick(); else openPick();
-    return;
-  }
   const item = e.target.closest(".pick-item");
   if(item){
-    closePick();
     const id = Number(item.dataset.cid);
-    if(pickMode === "compare") compareWithCandidate(id); else chooseCandidate(id);
+    if(pickMode === "compare"){ closeLrclib(); compareWithCandidate(id); }
+    else { closeLrclib(); chooseCandidate(id); }
   }
 });
 $("#candidates").addEventListener("input", e => { if(e.target.id === "pick-search") renderCandidates(); });
@@ -2112,11 +2123,6 @@ $("#e-plus").onclick  = () => nudge("de", 0.1);
 $("#offset").oninput = e => { settings.globalOffset = +e.target.value; applySettings(); save(); };
 $("#seek").oninput = e => { T.seek(+e.target.value); };
 $("#theme").onclick = () => { settings.theme = settings.theme === "dark" ? "light" : "dark"; applySettings(); save(); };
-$("#more-head").onclick = () => {
-  const body = $("#more-body"); body.hidden = !body.hidden;
-  $("#more-head").classList.toggle("open", !body.hidden);
-  scheduleFit();   /* 展开/收起改变内容高度，自适应档必须重算，否则出右侧滚动条 */
-};
 $("#bg-toggle").onclick = () => {
   const ex = $("#bg-extra"); ex.hidden = !ex.hidden;
   $("#bg-toggle").textContent = (ex.hidden ? "" : "收起 ") + (settings.bgOn ? "背景图 ✓ ▾" : "背景图 ▾");
@@ -2215,18 +2221,33 @@ $("#edit-input").onkeydown = e => { if(e.key === "Enter") $("#edit-save").click(
    只绑 #mask（遮罩即弹窗态），歌词正文区域右键不拦截，保留浏览器默认菜单。 */
 $("#mask").addEventListener("contextmenu", e => { e.preventDefault(); $("#edit-cancel").click(); });
 
-/* ---------- 网易云拉译文：贴 ID/链接 → 主进程代理拉取 → 时间对齐 → 预览 → 确认写入 ----------
-   译文是静态文本，按最近时间戳对齐到当前歌词行；对不上的留空，绝不猜测填充。
-   只在用户点「确认写入」后写 transOverrides（本机存档），不静默改动。 */
-let ncmPending = null;   /* 预览中的对齐结果：{i, key, text}[] */
+/* ---------- 导入在线歌词：贴链接/ID → 自动识别平台 → 主进程代理拉取原词+译文 → 预览 → 确认导入 ----------
+   网易云：纯数字 ID 或 music.163.com 链接；QQ：y.qq.com/songDetail/<songmid> 或裸 songmid。
+   原词按 LRC 时间戳解析成歌词行，译文按最近时间戳对齐；只有点「确认导入」才替换当前歌词并写译文，不静默改动。 */
+let ncmPending = null;   /* 预览中的导入结果：{lrc, lines, hits} */
 function parseNcmId(s){
   const t = String(s || "").trim();
-  if(/^\d+$/.test(t)) return t;                       /* 纯数字 ID */
+  if(/^\d+$/.test(t)) return t;                       /* 纯数字 ID（网易云） */
   let m = t.match(/[?&]id=(\d{1,15})/);               /* ?id=123 / &id=123 */
   if(m) return m[1];
   m = t.match(/\/song\/(\d{1,15})/);                  /* /song/123 */
   if(m) return m[1];
   return "";
+}
+/* 自动识别平台：含 QQ 域名 → qq；纯字母数字 songmid → qq；其余走网易云数字 ID */
+function detectOnlinePlatform(s){
+  const t = String(s || "").trim();
+  if(/y\.qq\.com|qq\.com\/n\/ryqq|songDetail/i.test(t)) return "qq";
+  const mid = t.match(/([0-9a-zA-Z]{14})\b/);          /* QQ songmid 恒为 14 位字母数字 */
+  if(mid) return "qq";
+  return "ncm";
+}
+function parseQqMid(s){
+  const t = String(s || "").trim();
+  let m = t.match(/songDetail\/([0-9a-zA-Z]{14})/);
+  if(m) return m[1];
+  m = t.match(/\b([0-9a-zA-Z]{14})\b/);
+  return m ? m[1] : "";
 }
 function parseNcmLyric(lrc){
   const out = [];
@@ -2242,7 +2263,7 @@ function parseNcmLyric(lrc){
   return out;
 }
 function closeNcm(){ $("#ncm-mask").classList.add("hidden"); ncmPending = null; }
-$("#ncm-open").onclick = () => {
+$("#online-open").onclick = () => {
   $("#ncm-status").textContent = ""; $("#ncm-preview").innerHTML = "";
   $("#ncm-apply").hidden = true; $("#ncm-input").value = "";
   $("#ncm-mask").classList.remove("hidden"); $("#ncm-input").focus();
@@ -2251,73 +2272,64 @@ $("#ncm-cancel").onclick = closeNcm;
 $("#ncm-mask").addEventListener("contextmenu", e => { e.preventDefault(); closeNcm(); });
 $("#ncm-fetch").onclick = async () => {
   const st = $("#ncm-status");
-  if(!lines.length){ st.textContent = "当前没有歌词，请先搜或导入歌词。"; return; }
   if(!(window.__win && typeof window.__win.fetchNcmLyric === "function")){
-    st.textContent = "当前是网页版，网易云接口受浏览器跨域限制，请用桌面版（EXE）拉译文。"; return;
+    st.textContent = "当前是网页版，在线接口受浏览器跨域限制，请用桌面版（EXE）导入。"; return;
   }
-  const id = parseNcmId($("#ncm-input").value);
-  if(!id){ st.textContent = "没识别到歌曲 ID。请贴数字 ID 或网易云歌曲链接。"; return; }
+  const raw = $("#ncm-input").value;
+  const platform = detectOnlinePlatform(raw);
+  const key = platform === "qq" ? parseQqMid(raw) : parseNcmId(raw);
+  if(!key){ st.textContent = platform === "qq"
+    ? "没识别到 QQ 音乐的 songmid。请贴完整链接（如 https://y.qq.com/n/ryqq/songDetail/xxx）或 14 位 songmid。"
+    : "没识别到歌曲 ID。请贴数字 ID 或网易云歌曲链接。"; return; }
   st.textContent = "正在拉取…"; $("#ncm-preview").innerHTML = ""; $("#ncm-apply").hidden = true; ncmPending = null;
   try{
-    const data = await window.__win.fetchNcmLyric(id);
+    const data = platform === "qq"
+      ? await window.__win.fetchQqLyric(key)
+      : await window.__win.fetchNcmLyric(key);
+    const orig = parseNcmLyric(data.lrc);
+    if(!orig.length){ st.textContent = "这首歌没有可用的原文歌词（平台可能未提供），换个链接试试。"; return; }
+    /* 译文按最近时间戳对齐到原文行；差值阈值 1.2 秒，避免不同版本串行。
+       原文自带时间轴，所以原文行与译文天然一一对应，不需要猜测。 */
     const trans = parseNcmLyric(data.tlyric);
-    if(!trans.length){ st.textContent = "这首歌曲网易云没有提供译文（tlyric 为空），换个链接试试。"; return; }
-    /* 逐条译文找时间最近的歌词行；差值阈值 1.2 秒，避免串行。
-       同一行可能被多条译文命中，只取最近的那条。 */
     const best = new Map();
     trans.forEach(x => {
       let bi = -1, bd = Infinity;
-      for(let i = 0; i < lines.length; i++){
-        const d = Math.abs(lines[i].t - x.t);
+      for(let i = 0; i < orig.length; i++){
+        const d = Math.abs(orig[i].t - x.t);
         if(d < bd){ bd = d; bi = i; }
       }
       if(bi >= 0 && bd <= 1.2 && (!best.has(bi) || bd < best.get(bi).d)) best.set(bi, {i:bi, d:bd, text:x.text});
     });
     const hits = [...best.values()].sort((a,b) => a.i - b.i);
-    if(!hits.length){ st.textContent = "译文和当前歌词的时间轴对不上（相差都超过 1.2 秒），可能是不同版本，未写入。"; return; }
-    ncmPending = hits.map(h => ({i:h.i, key:String(Math.round(lines[h.i].t*100)/100), text:h.text}));
-    st.textContent = `对齐 ${hits.length} 句（歌词共 ${lines.length} 行）。点「确认写入」才会保存到本机；已有译文的句子会被覆盖。`;
-    $("#ncm-preview").innerHTML = hits.map(h =>
-      `<div style="padding:4px 0;border-bottom:1px solid var(--line)">` +
-      `<span style="color:var(--muted)">${fmt(lines[h.i].t)}</span> ` +
-      `<span>${esc(lines[h.i].text)}</span><br>` +
-      `<span style="color:var(--accent)">→ ${esc(h.text)}</span></div>`
-    ).join("");
+    /* 用原文的 LRC 文本重建，交给 setLyrics 走标准行级解析；duration 取末行时间+缓冲 */
+    const lrcText = String(data.lrc).split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+      .filter(s => /^\[\d{1,3}:\d{1,2}(?:\.\d{1,3})?\]/.test(s)).join("\n");
+    const dur = Math.max(30, Math.ceil(orig[orig.length-1].t) + 15);
+    ncmPending = {platform, lrc:lrcText, dur, title:currentTitle || "在线歌词", hits:
+      hits.map(h => ({i:h.i, key:String(Math.round(orig[h.i].t*100)/100), text:h.text, orig:orig[h.i].text, t:orig[h.i].t}))};
+    st.textContent = `识别为${platform === "qq" ? " QQ 音乐" : "网易云"}，原文 ${orig.length} 行、译文 ${hits.length} 句。` +
+      `点「确认导入」会<b>替换当前歌词</b>；译文与原文按时间对齐后一起写入，只存本机。`;
+    $("#ncm-preview").innerHTML = hits.length
+      ? hits.map(h =>
+          `<div style="padding:4px 0;border-bottom:1px solid var(--line)">` +
+          `<span style="color:var(--muted)">${fmt(orig[h.i].t)}</span> ` +
+          `<span>${esc(orig[h.i].text)}</span><br>` +
+          `<span style="color:var(--accent)">→ ${esc(h.text)}</span></div>`
+        ).join("")
+      : `<div style="color:var(--muted);padding:8px 0">这首歌没有译文，将只导入原文 ${orig.length} 行。</div>`;
     $("#ncm-apply").hidden = false;
-  }catch(e){ st.textContent = "拉取失败：" + esc(e.message || String(e)) + "。请检查 ID 是否正确、网络是否可用。"; }
+  }catch(e){ st.textContent = "拉取失败：" + esc(e.message || String(e)) + "。请检查链接/ID 是否正确、网络是否可用。"; }
 };
 $("#ncm-apply").onclick = () => {
-  if(!ncmPending || !ncmPending.length) return;
-  ncmPending.forEach(h => { transOverrides[h.key] = h.text; });
-  const n = ncmPending.length;
-  renderAll(); save(); closeNcm();
-  banner(`已从网易云写入 <b>${n}</b> 句译文（只存本机，可逐句点改）。`);
+  if(!ncmPending || !ncmPending.lrc) return;
+  const p = ncmPending;
+  setLyrics(p.lrc, p.dur, p.title, currentArtist || "");
+  p.hits.forEach(h => { transOverrides[h.key] = h.text; });
+  dictionary = COMMON_DICT; translationTable = {}; autoAdded = [];
+  rebuildMatcher(); renderAll(); setActive(-1); save(); closeNcm();
+  banner(`已从${p.platform === "qq" ? "QQ 音乐" : "网易云"}导入歌词 ${p.hits.length ? "与 " + p.hits.length + " 句译文" : "原文"}（只存本机，可逐句点改）。`);
 };
 
-$("#export").onclick = () => {
-  const data = {note:"仅含用户读音 / 译文修正与句级时间微调，不含歌词正文", overrides, transOverrides, timing, settings};
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
-  a.download = "shunran-annotations.json"; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
-$("#import").onclick = () => pickFile("#json-file");
-$("#json-file").onchange = e => {
-  const f = e.target.files[0]; if(!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    try{
-      const d = JSON.parse(r.result);
-      if(d.overrides) overrides = d.overrides;
-      if(d.transOverrides) transOverrides = d.transOverrides;
-      if(d.timing) timing = d.timing;
-      /* settings 整块不导入：速率/音量/主题是本机的，不覆盖；只取单曲的时间偏移 */
-      if(d.settings && typeof d.settings.globalOffset === "number") settings.globalOffset = d.settings.globalOffset;
-      rebuildMatcher(); renderAll(); applySettings(); save(); banner("已把修正数据导入到当前曲目「" + esc(currentTitle) + "」。");
-    }catch(err){ banner("JSON 解析失败：" + esc(err.message), "err"); }
-  };
-  r.readAsText(f, "utf-8");
-};
 /* ---------- 全库备份：曲目 + 修正 + 译文 + 时间微调 + 设置 + 背景图 ----------
    音视频本体不进 JSON（动辄几百 MB），只记录文件名；恢复后按同名文件自动接回歌词与修正。 */
 const LIB_BACKUP_FORMAT = "mikukara-library";

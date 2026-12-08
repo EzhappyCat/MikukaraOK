@@ -73,6 +73,23 @@ ipcMain.handle("ncm-lyric", async (event, rawId) => {
   };
 });
 
+/* QQ 音乐歌词代理：songmid 必须 14 位字母数字，URL 固定；歌词/译文是 Base64。
+   实测端点：c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=<mid>&format=json&g_tk=5381 */
+ipcMain.handle("qq-lyric", async (event, rawMid) => {
+  const mid = String(rawMid == null ? "" : rawMid).trim();
+  if(!/^[0-9a-zA-Z]{14}$/.test(mid)) throw new Error("QQ 音乐 songmid 必须是 14 位字母数字");
+  const url = `https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=${mid}&format=json&g_tk=5381`;
+  const res = await fetch(url, {
+    headers: { "Referer": "https://y.qq.com/n/ryqq/player", "User-Agent": "Mozilla/5.0" }
+  });
+  if(!res.ok) throw new Error("QQ 音乐返回 HTTP " + res.status);
+  const data = await res.json();
+  /* 1101/-1301 = 需要登录态或已限流：裸调拿不到歌词，明确告知而非返回空 */
+  if(data.retcode && data.retcode !== 0) throw new Error("QQ 音乐接口需要登录态或已限流（错误码 " + data.retcode + "），请换网易云链接");
+  const dec = s => { try{ return Buffer.from(String(s || ""), "base64").toString("utf8"); }catch(e){ return ""; } };
+  return { lrc: dec(data.lyric), tlyric: dec(data.trans) };
+});
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1180,
