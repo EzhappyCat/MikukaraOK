@@ -148,7 +148,7 @@ ok('删除曲目有二次确认', /confirm\(`删除曲目/.test(html));
 ok('通用汉字兜底底表存在', /const COMMON_DICT = \{/.test(html) && /在线歌词不含假名注音/.test(html));
 ok('在线新曲用底表打底而非静默空表', /dictionary = COMMON_DICT; translationTable = \{\}/.test(html));
 ok('本机缓存歌词与导出红线分开', /localStorage 可缓存歌词正文/.test(html) && /导出 JSON 仍只含修正数据/.test(html));
-ok('翻译字号对调：日文 1em 大字、中文 .52em 小字', /\.tr-orig\{font-size:1em/.test(html) && /\.tr-text\{font-size:\.52em/.test(html));
+ok('翻译字号对调：日文 1em 大字、中文 .64em 小字（比旧 .52 更清晰）', /\.tr-orig\{font-size:1em/.test(html) && /\.tr-text\{font-size:\.64em/.test(html));
 ok('v2.0 无运行时 npm / 框架依赖（仅本地词表脚本）', !/<script[^>]+src=(?!["']reading-dict\.js["'])/i.test(html) && !/type="module"/.test(html) && !/from ["'](react|vue|electron)/i.test(html));
 
 /* 12. 运行时启动冒烟：最小 DOM stub 跑一次启动，抓静态检查看不见的异常 */
