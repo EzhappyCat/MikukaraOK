@@ -1,13 +1,12 @@
 # 移动端接入说明（Android / WebView）
 
-桌面 Electron 版不需要本文任何内容，行为完全不变。本页面只在宿主提供 `window.__mobile` 桥时启用移动端增强；没有桥时全部走原有桌面路径。
+桌面 Electron 版不需要本文任何内容，行为完全不变。本页面只在宿主提供 `window.__mobile` 桥时启用移动端增强；没有桥时全部走原有桌面路径。当前暂无 Android 宿主工程或 APK，本文仅为后续接入预留的接口契约。
 
 ## 1. 已由前端完成的适配
 
 | 项 | 实现 | 位置 |
 |---|---|---|
 | 触控目标 | `@media(pointer:coarse)` 下按钮/下拉/输入框/曲目项最小高度 44px，桌面不受影响 | `src/index.html` 样式区 |
-| 平板横屏 | `@media(min-width:820px) and (orientation:landscape)` 两栏：左视频、右歌词，曲库/设置/播控通栏；手机竖屏仍是单列长条 | 同上 |
 | 文件选择 | 所有文件入口统一走 `pickFile(selector)`，宿主可接管；未接管时仍触发隐藏 `<input type=file>`，由 `WebChromeClient.onShowFileChooser` 正常处理 | `src/index.html` |
 | 持久存储 | 启动时调用 `navigator.storage.persist()`；不支持/被拒静默继续，配合「导出全库备份」使用 | `requestPersistentStorage()` |
 | 计算线程 | 词表 gzip 解压 + 整行最长匹配注音搬进 Blob URL Worker；Worker 不可用时自动退回主线程 | `DICT_WORKER_SRC` / `dictWorkerTask()` |

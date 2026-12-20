@@ -608,6 +608,15 @@ try{
     })().catch(e => { ok('B3 移动端探针执行', false, e.message); });
   }
 }catch(e){ ok('B3 Worker / 桥接探针执行', false, e.message); }
+/* 文档与版本一致性：0.x 首发口径、无过期两栏描述 */
+const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const srcPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'package.json'), 'utf8'));
+const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+const mobileDoc = fs.readFileSync(path.join(ROOT, 'docs', 'MOBILE-INTEGRATION.md'), 'utf8');
+ok('根与 src 包版本一致且处于 0.x 早期发布', rootPkg.version === srcPkg.version && /^0\.\d+\.\d+$/.test(rootPkg.version));
+ok('README 不再宣称平板横屏两栏，且说明暂无 Android 包', !/横屏两栏|平板横屏/.test(readme) && readme.includes('暂无 Android 安装包'));
+ok('移动端文档不含过期两栏规则，并注明暂无 APK', !/平板横屏|orientation:landscape/.test(mobileDoc) && mobileDoc.includes('暂无 Android 宿主工程或 APK'));
+
 b3Pending.then(() => {
   console.log(`\n结果: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

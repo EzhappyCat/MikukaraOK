@@ -55,9 +55,9 @@ node tools/verify.js                 # 质量检查
 - 标记跟随曲目存盘（ `compareMap` ），切歌、重启、全库备份都会保留；换歌词后旧标记自动失效，重新点按钮即可重算。
 - 断网或 LRCLIB 出错会明确提示，当前歌词保持不变。
 
-### 移动端（Android / WebView）
+### 支持范围与移动端
 
-桌面 Electron 行为不变；前端已备好触屏 44px 触控目标、平板横屏两栏、SAF 文件选择桥、持久存储申请、Worker 后台注音与原生锁屏控制回传。宿主接口契约与接入步骤见 [docs/MOBILE-INTEGRATION.md](docs/MOBILE-INTEGRATION.md)。
+当前正式发布仅提供 **Windows 桌面版**（Electron），暂无 Android 安装包。前端已备好触屏 44px 触控目标、SAF 文件选择桥、持久存储申请、Worker 后台注音与原生锁屏控制回传；宿主接口契约与接入步骤见 [docs/MOBILE-INTEGRATION.md](docs/MOBILE-INTEGRATION.md)。
 
 完整功能说明（中/英/日/韩）见 [docs/README-legacy.md](docs/README-legacy.md)。
 
